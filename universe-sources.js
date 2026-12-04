@@ -1,8 +1,10 @@
+import {libraryBrowser} from './library-browser.js';
 import {providers} from './metadata.js';
-import {addAlbums,resolveAlbumId} from './store.js';
+import {addAlbums,appendLibrary,resolveAlbumId} from './store.js';
 
 export function albumPicker(getState, edit) {
   const el=id=>document.getElementById(id);
+  const mountLibrary=libraryBrowser();
   let results=[], sequence=0, previousCollection;
   function refresh(){
     const {archive,cid}=getState();
@@ -10,10 +12,7 @@ export function albumPicker(getState, edit) {
     if(previousCollection!==cid){sequence++;results=[];el('source-status').textContent='';}
     previousCollection=cid;
     const ranked=new Set(archive.orders[cid]);
-    const available=Object.values(archive.albums).filter(a=>!ranked.has(a.id));
-    el('available').replaceChildren(...available.map(a=>new Option(a.title+' · '+a.artist,a.id)));
-    if(!available.length)el('available').append(new Option('No unranked albums',''));
-    el('append').disabled=!available.length;
+    mountLibrary(el('universe-library'),archive,cid,ids=>edit((draft,target)=>appendLibrary(draft,target,ids)));
     el('matches').replaceChildren(...results.map(a=>{
       const b=document.createElement('button');
       b.textContent=a.title+' · '+a.artist+' '+a.year;
@@ -36,7 +35,6 @@ export function albumPicker(getState, edit) {
     el('add-record').setAttribute('aria-expanded',String(!panel.hidden));
     if(!panel.hidden){refresh();el('catalog-term').focus();}
   };
-  el('append').onclick=()=>{const a=getState().archive.albums[el('available').value];if(a)add(a);};
   el('catalog-form').onsubmit=async e=>{
     e.preventDefault();
     const term=el('catalog-term').value.trim(), ticket=++sequence;

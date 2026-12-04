@@ -40,3 +40,7 @@ On the first visit to Phase 2 at the **same origin**, the app copies the Phase 1
 ## Updates
 
 When changing a cached page, script, style or image, update the `RELEASE` value in `sw.js` and include any new shell dependency in its file list. The browser installs the shell as a unit. Close older Mood Garden windows and reopen to use the new version. Shell cache updates preserve IndexedDB and the separate artwork cache. [Service worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
+
+## Release numbers
+
+The numbered public alpha begins at 0.1.3. Use major.minor.patch numbers. Increment patch for fixes and refinements, minor for a new feature release, and major for a breaking release. Before publishing, update the ALPHA label on each view and the service-worker RELEASE to the same number, then tag the tested commit as vMAJOR.MINOR.PATCH.

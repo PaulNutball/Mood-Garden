@@ -5,6 +5,7 @@ const cookie = (key, value, seconds) =>
   `mg_${key}=${value}; Path=/api/spotify-auth; HttpOnly; Secure; SameSite=Lax; Max-Age=${seconds}`;
 const cleanAlbum = a => ({
   id: 'spotify:' + a.id, title: a.name, artist: a.artists.map(a => a.name).join(', '),
+  genres: Array.isArray(a.genres) ? a.genres : [],
   year: a.release_date?.slice(0, 4) || '', image: a.images?.[0]?.url || ''
 });
 

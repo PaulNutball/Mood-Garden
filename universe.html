@@ -12,14 +12,11 @@
 </head>
 <body>
 <header class="mast">
-  <a class="brand" href="./index.html"><span aria-hidden="true">✳</span> Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1">ALPHA</small></a>
+  <a class="brand" href="./index.html"><span aria-hidden="true">✳</span> Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1">ALPHA 0.1.3</small></a>
   <nav aria-label="Workspace"><a href="./index.html">Rankings</a><a href="./universe.html" aria-current="page">Universe</a></nav>
 </header>
 <main>
-  <div class="heading"><div><div class="kicker">Personal music archive</div><h1>Album universe</h1></div>
-    <label class="jump">Explore collection <select id="jump"></select></label>
-  </div>
-  <div class="editor-bar" aria-label="Canvas tools">
+  <div class="editor-bar" aria-label="Canvas tools"><label class="jump"><span class="sr-only">Explore collection</span><select id="jump"></select></label>
     <div class="tool-group"><button id="select-mode" aria-pressed="true">Select</button><button id="pan-mode" aria-pressed="false">Pan</button></div>
     <div class="tool-group"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
     <button id="select-all">Select all</button><button id="add-record" aria-expanded="false" aria-controls="sources">+ Add albums</button>
@@ -27,7 +24,7 @@
   <section id="sources" hidden aria-label="Add to this collection">
     <form id="catalog-form"><label>Album or artist<input id="catalog-term" maxlength="200" required></label><button>Search catalog</button></form>
     <form id="entry-form"><label>Album title<input name="title" required maxlength="300"></label><label>Artist<input name="artist" required maxlength="300"></label><label>Year<input name="year" type="number" min="1000" max="9999"></label><button>Add manually</button></form>
-    <label>From your archive<select id="available"></select></label><button id="append">Add to collection</button>
+    <details><summary>Browse library</summary><div id="universe-library"></div></details>
     <div id="matches"></div><p id="source-status" role="status"></p>
   </section>
   <div class="observatory">
@@ -51,7 +48,7 @@
     <div id="detail" aria-live="polite" aria-atomic="true"></div>
     <a id="edit" href="./index.html">Edit ranking</a>
   </div>
-  <footer><p id="instructions">Drag a cover to rank it. Drag empty space to select a group. Shift-click to toggle a cover. Hold Space to pan, or use Pan. Scroll or pinch to zoom. Arrow keys move selected covers.</p><a href="./cosmos.html">Original cosmos</a></footer>
+  <footer><details><summary>Canvas controls</summary><p id="instructions">Drag a cover to rank it. Drag empty space to select a group. Shift-click to toggle a cover. Hold Space to pan, or use Pan. Scroll or pinch to zoom. Arrow keys move selected covers.</p></details><a href="./cosmos.html">Original cosmos</a></footer>
   <p id="error" role="status" hidden></p>
 </main>
 <footer style="padding:8px 16px;color:#99939f;font:12px/1.4 system-ui">Early development — features may change.</footer></body>

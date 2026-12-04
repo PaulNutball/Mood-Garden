@@ -162,6 +162,7 @@ export async function saveStore(state,options={}) {
     }
     const next=options.replace?upgrade(state):state;
     const history=options.replace?{}:structuredClone(current.history || {});
+    for(const id of Object.keys(history))if(!Object.hasOwn(next.orders,id))delete history[id];
     if(!options.replace)reconcileMembership(next);
     for(const c of next.collections){
       const cid=c.id;
@@ -251,6 +252,8 @@ function ingest(state, albums, collectionId) {
       if (!existing.image && album.image) existing.image = album.image;
       if (!existing.year && album.year) existing.year = album.year;
     }
+    if(!library.has(id)&&!existing.addedAt)existing.addedAt=new Date().toISOString();
+    if(album.genres?.length)existing.genres=[...new Set([...(existing.genres||[]),...album.genres])];
     index.ids.set(album.id,id);
     ranked.add(id);
     if (!id.startsWith('sample:')) library.add(id);
@@ -261,3 +264,9 @@ function ingest(state, albums, collectionId) {
 }
 export function addAlbums(state, collectionId, albums) {return ingest(state,albums,collectionId);}
 export function addToLibrary(state, albums) {return ingest(state,albums,null);}
+
+export function appendLibrary(state,cid,ids){
+  const order=new Set(state.orders[cid]);
+  for(const id of ids)if(Object.hasOwn(state.albums,id))order.add(id);
+  state.orders[cid]=[...order];
+}

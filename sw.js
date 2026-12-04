@@ -1,6 +1,6 @@
 /* Change RELEASE whenever a shell asset changes. A new shell takes over together
    when the previous version's windows have closed. Album artwork outlives it. */
-const RELEASE = '2026-12-04.alpha.1';
+const RELEASE = '0.1.3';
 const scope = self.registration.scope;
 const cachePrefix = 'mood-garden:' + new URL(scope).pathname + ':';
 const shellPrefix = cachePrefix + 'shell:';
@@ -8,7 +8,7 @@ const shellName = shellPrefix + RELEASE;
 const artworkName = cachePrefix + 'artwork';
 const shellFiles = [
   'index.html', 'rankings.css', 'workspace.js', 'store.js', 'demo.js', 'metadata.js',
-  'backup.js', 'universe.html', 'universe.css', 'universe.js', 'universe-layout.js', 'universe-sources.js',
+  'backup.js', 'library-browser.js', 'universe.html', 'universe.css', 'universe.js', 'universe-layout.js', 'universe-sources.js',
   'cosmos.html', 'manifest.webmanifest', 'register.js', 'assets/icon-192.png', 'assets/icon-512.png',
   ...['copper-hour', 'blue-static', 'velvet-receiver', 'moss-index', 'glass-tide',
       'soft-geometry', 'night-transit', 'still-weather'].map(name => 'assets/' + name + '.jpg')

@@ -130,6 +130,7 @@ function setCurrent(field, resetSelection = true) {
   }
   document.querySelector('.mast nav a').href='./index.html?collection='+encodeURIComponent(field.collection.id);
   jump.value=field.collection.id;
+  if(!el('sources').hidden)refreshSources();
   updateSelection();
   scheduleCamera();
 }

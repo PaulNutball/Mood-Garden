@@ -1,4 +1,5 @@
-import {readStore, saveStore, addAlbums, addToLibrary, resolveAlbumId, watchStore} from './store.js';
+import {libraryBrowser} from './library-browser.js';
+import {readStore, saveStore, appendLibrary, addAlbums, addToLibrary, resolveAlbumId, watchStore} from './store.js';
 import {placeAtRank} from './universe-layout.js';
 import {providers} from './metadata.js';
 const $ = id => document.getElementById(id);
@@ -73,14 +74,16 @@ async function start() {
     $('rank-label').textContent=library?'':'Rank';
     $('add').textContent=library?'Add to library':'+ Add albums';
     const groups=[...new Set(state.collections.map(c=>c.year||'Collections'))].sort().reverse();
-    $('collections').innerHTML=groups.map(g=>(g==='Collections'?'':'<div class="group">'+esc(g)+'</div>')+state.collections.filter(c=>(c.year||'Collections')===g).map(c=>'<button class="collection '+(!library&&c.id===state.active?'active':'')+'" data-collection="'+esc(c.id)+'">'+icon('disc')+esc(c.name)+'<small>'+state.orders[c.id].length+'</small></button>').join('')).join('');
-    $('rows').innerHTML=ids.map((id,i)=>{
+    $('collections').innerHTML=groups.map(g=>(g==='Collections'?'':'<div class="group">'+esc(g)+'</div>')+state.collections.filter(c=>(c.year||'Collections')===g).map(c=>'<div class="collection-line"><button class="collection '+(!library&&c.id===state.active?'active':'')+'" data-collection="'+esc(c.id)+'">'+icon('disc')+esc(c.name)+'<small>'+state.orders[c.id].length+'</small></button><button data-manage="'+esc(c.id)+'" aria-label="Edit '+esc(c.name)+'">⋯</button></div>').join('')).join('');
+    document.querySelector('.labels').hidden=library;
+    if(library)mountMain($('rows'),state,c.id,bulkAdd,id=>{selected=id;mode='details';renderPanel();openPanel();});
+    else $('rows').innerHTML=ids.map((id,i)=>{
       const a=state.albums[id];
       return '<div class="row '+(id===selected?'selected':'')+'" data-id="'+esc(id)+'" draggable="'+!library+'"><span class="rank">'+(library?'':String(i+1).padStart(2,'0'))+'</span><button class="album" aria-label="View '+esc(a.title)+' details">'+art(a)+'<span><span class="name">'+esc(a.title)+'</span><span class="artist">'+esc(a.artist)+'</span></span></button><span class="date">'+esc(a.year)+'</span><span class="handle" aria-hidden="true">'+(library?'':'⠿')+'</span></div>';
     }).join('') || '<p class="empty">'+(library?'Find an album, add one manually, or import your Spotify library.':'Add your first album to start ranking.')+'</p>';
     renderPanel();
   }
-  function art(a,cls='thumb'){return a.image?'<img draggable="false" class="'+cls+'" src="'+esc(a.image)+'" alt="">':'<span class="'+cls+'" aria-label="Artwork unavailable"></span>';}
+  function art(a,cls='thumb'){return a.image?'<img loading="lazy" draggable="false" class="'+cls+'" src="'+esc(a.image)+'" alt="">':'<span class="'+cls+'" aria-label="Artwork unavailable"></span>';}
   function renderPanel(){
     $('panel-label').textContent=mode==='add'?'Album sources':'Record details';
     if(mode==='add'){renderTools();return;}
@@ -91,12 +94,13 @@ async function start() {
       (!library?'<div class="facts">Collection rank<b>'+String(pos).padStart(2,'0')+' / '+order().length+'</b></div><form id="move"><label>Move to position<input id="position" type="number" min="1" max="'+order().length+'" required value="'+pos+'"></label><button>Move</button></form><button class="textbtn" id="remove">Remove from ranking</button>':'<button id="to-rank" class="soft" '+(pos?'disabled':'')+'>'+ (pos?'Ranked in ':'Add to ')+esc(collection().name)+'</button>')+
       (a.id.startsWith('spotify:')?'<div><a class="source" href="https://open.spotify.com/album/'+encodeURIComponent(a.id.slice(8))+'" target="_blank" rel="noreferrer">Open on Spotify</a></div>':'')+'</div>';
   }
+  const mountLibrary=libraryBrowser(),mountMain=libraryBrowser();
+  function bulkAdd(ids){return commit(draft=>appendLibrary(draft,draft.active,ids));}
   function renderTools(){
     const tabs=library?['Search','Manual','Import']:['Search','Manual','Import','Library'];
     let body='';
     if(tab==='Library'){
-      body='<p>Albums from your local library.</p>'+resultList(state.library.map(id=>state.albums[id]));
-      if(!state.library.length)body='<p>Import albums from Spotify to build your library, or try ranking these sample records.</p><div class="caption">Sample records</div>'+resultList(Object.values(state.albums).filter(a=>a.id.startsWith('sample:')));
+      body='<div id="bulk-library"></div>';
     }else if(tab==='Manual'){
       body='<form id="manual"><label>Album title<input name="title" required maxlength="300"></label><label>Artist<input name="artist" required maxlength="300"></label><label>Release year (optional)<input name="year" type="number" min="1000" max="9999"></label><label>Artwork URL (optional)<input name="image" type="url" placeholder="https://…"></label><button class="soft">Add album</button></form>';
     }else if(tab==='Search'){
@@ -106,7 +110,8 @@ async function start() {
     }else{
       body='<p>Import whole albums '+(library?'to your library.':'into '+esc(collection().name)+'.')+'</p><button id="saved-import">Import saved albums</button><form id="playlist"><label>Playlist link or ID<input required id="playlist-input" placeholder="Paste a Spotify playlist link"></label><button>Import playlist</button></form>';
     }
-    $('panel').innerHTML='<div class="tool"><h3>'+(library?'Import albums':'Add albums')+'</h3><div class="tabs">'+tabs.map(t=>'<button data-tab="'+t+'" class="'+(tab===t?'active':'')+'">'+t+'</button>').join('')+'</div>'+body+'<p role="status">'+esc(message)+'</p></div>';
+    $('panel').innerHTML='<div class="tool"><h3>'+(library?'Import albums':'Add albums')+'</h3><div class="tabs">'+tabs.map(t=>'<button data-tab="'+t+'" class="'+(tab===t?'active':'')+'">'+t+'</button>').join('')+'</div>'+body+(busy?'<progress aria-label="Loading albums"></progress>':'')+'<p role="status">'+esc(message)+'</p></div>';
+    if(tab==='Library')mountLibrary($('bulk-library'),state,state.active,bulkAdd);
     if(busy)$('panel').querySelectorAll('form button,#more,#saved-import').forEach(b=>b.disabled=true);
   }
   function resultList(items){return items.map(a=>{
@@ -130,6 +135,7 @@ async function start() {
         const page=action==='search'?await providers[source].search(extra.q,offset,request):await request({action,offset,...extra});
         if(run!==serial)return;
         gathered.push(...page.albums);offset=page.nextOffset;
+        if(action!=='search'){message='Loaded '+gathered.length+' album records';renderTools();}
         if(action==='search')break;
       }while(offset!==null);
       if(action==='search'){results=append?results.concat(gathered):gathered;nextOffset=offset;message=results.length?'':'No albums found.';}
@@ -138,7 +144,19 @@ async function start() {
     finally{if(run===serial){busy=false;renderPanel();}}
   }
   for(const direction of ['undo','redo'])$(direction).onclick=()=>commit(()=>{}, {cid:state.active,direction});
-  $('collections').onclick=e=>{const b=e.target.closest('[data-collection]');if(b)selectCollection(b.dataset.collection);};
+  let editing=null;
+  $('collections').onclick=e=>{
+    const manage=e.target.closest('[data-manage]');
+    if(manage){editing=manage.dataset.manage;const c=state.collections.find(c=>c.id===editing);$('manage').hidden=false;$('edit-name').value=c.name;$('edit-year').value=c.year||'';$('confirm-delete').hidden=true;$('edit-name').focus();return;}
+    $('manage').hidden=true;const b=e.target.closest('[data-collection]');if(b)selectCollection(b.dataset.collection);};
+  $('manage').onsubmit=async e=>{e.preventDefault();const name=$('edit-name').value.trim(),year=$('edit-year').value||null;if(name&&await commit(d=>Object.assign(d.collections.find(c=>c.id===editing),{name,year})))$('manage').hidden=true;};
+  $('close-manage').onclick=()=>{$('manage').hidden=true;};
+  $('delete-list').onclick=()=>{$('confirm-delete').hidden=false;};
+  $('delete-now').onclick=async()=>{if(await commit(d=>{
+    d.collections=d.collections.filter(c=>c.id!==editing);delete d.orders[editing];delete d.spatial[editing];
+    if(!d.collections.length){const id=crypto.randomUUID();d.collections.push({id,userId:d.user.id,name:'My collection',year:null});d.orders[id]=[];}
+    if(d.active===editing)d.active=d.collections[0].id;
+  }))$('manage').hidden=true;};
   $('rank-nav').onclick=()=>selectCollection(state.active);
   $('lib-nav').onclick=()=>{resetTools();library=true;mode='details';selected=state.library[0];document.querySelector('.rail').classList.remove('open');$('mobile-nav').setAttribute('aria-expanded','false');render();};
   $('mobile-nav').onclick=()=>{$('mobile-nav').setAttribute('aria-expanded',document.querySelector('.rail').classList.toggle('open'));};

@@ -58,7 +58,7 @@ export function icebergLayout(id, albumIds) {
   return {nodes, bottom:Math.max(y, 120)};
 }
 
-export function seedPositions(collectionId, ids) {
+function icebergPositions(collectionId, ids) {
   const positions = {};
   let precedingY = -Infinity;
   for (const n of icebergLayout(collectionId,ids).nodes) {
@@ -69,15 +69,41 @@ export function seedPositions(collectionId, ids) {
   return positions;
 }
 
+export function seedPositions(collectionId, ids) {
+  const points={}, seed=seedFor(collectionId);
+  const rows=Math.max(1,Math.floor((Math.sqrt(8*ids.length+1)-1)/2));
+  const extra=ids.length-rows*(rows+1)/2;
+  let first=0, row=0, top=0;
+  while(first<ids.length){
+    const capacity=row+1+(row>=rows-extra?1:0), count=Math.min(capacity,ids.length-first);
+    const width=capacity*168, tallest=sizeFor(first+1);
+    for(let i=0;i<count;i++){
+      const rank=first+i+1, size=sizeFor(rank);
+      const x=count===1?0:(i/(count-1)-0.5)*(width-tallest);
+      points[ids[first+i]]={x:x+(noise(seed,rank)-0.5)*10,y:top+tallest/2+i*4,size,manual:false,tilt:noise(seed,rank+90)*8-4};
+    }
+    top+=tallest+25+count*4;
+    first+=count;row++;
+  }
+  return points;
+}
+
 export function layoutArchive(archive) {
   const sequence = [...archive.collections].sort((a,b) => Number(a.year || Infinity) - Number(b.year || Infinity));
-  return sequence.map((collection, index) => ({
-    collection, origin:index*800,
+  const fields=sequence.map(collection => ({
+    collection, origin:0,
     nodes:archive.orders[collection.id].map((id,i) => {
       const p = archive.spatial[collection.id][id];
       return {id, rank:i+1, x:p.x-p.size/2, y:p.y-p.size/2, size:p.size, tilt:p.tilt};
     })
   }));
+  let previousRight=0;
+  fields.forEach((field,index)=>{
+    const edges=field.nodes.reduce((box,n)=>({left:Math.min(box.left,n.x),right:Math.max(box.right,n.x+n.size)}),{left:-320,right:320});
+    if(index)field.origin=previousRight+160-edges.left;
+    previousRight=field.origin+edges.right;
+  });
+  return fields;
 }
 
 export function sortByHeight(state, cid) {
@@ -111,12 +137,12 @@ export function organize(state,cid,selection,action) {
   const columns=Math.ceil(Math.sqrt(ids.length));
   const meanX=ids.reduce((sum,id)=>sum+points[id].x/ids.length,0);
   const average=ids.reduce((sum,id)=>sum+points[id].size/ids.length,0);
-  const template=action==='iceberg'?seedPositions(cid,ids):null;
+  const template=action==='iceberg'?icebergPositions(cid,ids):action==='pyramid'?seedPositions(cid,ids):null;
   ids.forEach((id,i)=>{
     const p=points[id];
     switch(action) {
       case 'grid': p.x=left+(i%columns)*step;p.y=top+Math.floor(i/columns)*step;break;
-      case 'iceberg': p.x=meanX+template[id].x;p.y=top+template[id].y-template[ids[0]].y;break;
+      case 'pyramid': case 'iceberg': p.x=meanX+template[id].x;p.y=top+template[id].y-template[ids[0]].y;break;
       case 'hierarchy': p.x=meanX;p.y=top+i*step;break;
       case 'align-x': p.x=meanX;break;
       case 'align-y': p.y=top;break;

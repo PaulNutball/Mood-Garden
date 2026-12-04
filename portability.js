@@ -1,0 +1,54 @@
+import {validateArchive,upgrade} from './store.js';
+
+const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
+const albumKeys=['id','title','artist','year','originalYear','image','aliases','genres','subgenres','genre','subgenre','addedAt'];
+export function makeBackup(state, cid, extras={}) {
+  const collections=cid?state.collections.filter(c=>c.id===cid):state.collections;
+  const ids=cid?state.orders[cid]:Object.keys(state.albums);
+  const orders={},spatial={};
+  for(const c of collections){
+    orders[c.id]=state.orders[c.id];
+    spatial[c.id]=Object.fromEntries(orders[c.id].map(id=>[id,pick(state.spatial[c.id][id],['x','y','size','manual','tilt'])]));
+  }
+  const data={version:3,user:{id:state.user.id},active:cid||state.active,collections:collections.map(c=>pick(c,['name','year','id','sample','userId'])),orders,spatial,
+    albums:Object.fromEntries(ids.map(id=>[id,pick(state.albums[id],albumKeys)])),
+    library:cid?ids.filter(id=>!id.startsWith('sample:')):state.library,relationships:cid?[]:state.relationships};
+  return {format:'mood-garden',schema:1,kind:cid?'collection':'archive',data,...(cid?{}:{extras})};
+}
+export function unpack(file){
+  const wrapped=file?.format==='mood-garden';
+  if(wrapped && (file.schema!==1 || !['archive','collection'].includes(file.kind)))throw Error('Unsupported backup format. Open it with a compatible version of Mood Garden.');
+  const data=upgrade(wrapped?file.data:file);
+  if(wrapped && file.kind==='collection' && data.collections.length!==1)throw Error('Invalid collection backup.');
+  return {data,kind:wrapped?file.kind:'archive',extras:cleanExtras(wrapped?file.extras:{camera:data.camera})};
+}
+function garden(g){
+  if(typeof g?.id!=='string'||typeof g.name!=='string'||!Array.isArray(g.albums)||!g.albums.every(v=>typeof v==='string'))throw Error('Invalid original cosmos record.');
+  return pick(g,['id','name','albums']);
+}
+export function cleanExtras(raw={}){
+  const c=raw.camera;
+  if(c!=null && (![c.x,c.y,c.z].every(Number.isFinite)||c.z<=0||typeof c.cid!=='string'))throw Error('Invalid camera position.');
+  return {camera:c?pick(c,['x','y','z','cid']):null,cosmos:(raw.cosmos??[]).map(garden),garden:raw.garden?garden(raw.garden):null};
+}
+export function mergeArchive(current, incoming){
+  const state=structuredClone(current);
+  const aliases=new Map(Object.values(state.albums).flatMap(a=>[a.id,...a.aliases||[]].map(id=>[id,a.id])));
+  const remap=new Map();
+  for(const a of Object.values(incoming.albums)){
+    const id=[a.id,...a.aliases||[]].map(k=>aliases.get(k)).find(Boolean)||a.id;
+    remap.set(a.id,id);
+    if(!state.albums[id])state.albums[id]=a;
+  }
+  state.library=[...new Set([...state.library,...incoming.library.map(id=>remap.get(id))])];
+  for(const c of incoming.collections){
+    const clash=Object.hasOwn(state.orders,c.id),cid=clash?crypto.randomUUID():c.id;
+    state.collections.push({...c,id:cid,userId:state.user.id,name:c.name+(clash?' (imported)':'')});
+    state.orders[cid]=incoming.orders[c.id].map(id=>remap.get(id));
+    state.spatial[cid]=Object.fromEntries(incoming.orders[c.id].map(id=>[remap.get(id),incoming.spatial[c.id][id]]));
+    if(c.id===incoming.active)state.active=cid;
+  }
+  const existing=new Set(state.relationships.map(r=>JSON.stringify(r)));
+  for(const r of incoming.relationships)if(!existing.has(JSON.stringify(r)))state.relationships.push(r);
+  return validateArchive(state);
+}

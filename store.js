@@ -71,7 +71,7 @@ export function validateArchive(state) {
   return state;
 }
 
-function upgrade(state){
+export function upgrade(state){
   validateArchive(state);
   if(state.version===3)return state;
   const spatial=Object.fromEntries(state.collections.map(c=>[c.id,seedPositions(c.id,state.orders[c.id])]));

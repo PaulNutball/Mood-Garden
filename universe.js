@@ -1,4 +1,5 @@
 import './register.js';
+import {collectionSearch,matchesCollection} from './collection-search.js';
 import { readStore, saveStore, watchStore } from './store.js';
 import {albumPicker} from './universe-sources.js';
 import { layoutArchive, organize, sortByHeight } from './universe-layout.js';
@@ -59,6 +60,11 @@ function paintArchive(state) {
     group.setAttribute('aria-label',collection.name);
     const title = make('div','field-title');
     title.append(make('span','field-label',fieldType(collection) + ' · ' + nodes.length + (nodes.length===1?' album':' albums')),make('h2','',collection.name));
+    field.title=title;
+    if(nodes.length){
+      const box=nodes.reduce((b,n)=>({left:Math.min(b.left,n.x),right:Math.max(b.right,n.x+n.size),top:Math.min(b.top,n.y)}),{left:Infinity,right:-Infinity,top:Infinity});
+      title.style.left=(box.left+box.right)/2-320+'px';title.style.top=box.top-90+'px';
+    }
     group.append(title);
     if (!nodes.length) group.append(make('p','empty','Add records in Rankings to start this collection.'));
     for (const node of nodes) {
@@ -122,6 +128,7 @@ function showDetails(key) {
 
 function setCurrent(field, resetSelection = true) {
   if(resetSelection || current?.collection.id!==field.collection.id)selection.clear();
+  if(current?.title && current!==field)current.title.style.opacity='1';
   current=field;
   const url=new URL(location.href);
   if(url.searchParams.has('collection') && url.searchParams.get('collection')!==field.collection.id){
@@ -130,6 +137,8 @@ function setCurrent(field, resetSelection = true) {
   }
   document.querySelector('.mast nav a').href='./index.html?collection='+encodeURIComponent(field.collection.id);
   jump.value=field.collection.id;
+  refreshSearch();
+  updateTitle();
   if(!el('sources').hidden)refreshSources();
   updateSelection();
   scheduleCamera();
@@ -173,9 +182,40 @@ function zoom(factor,px=stage.clientWidth/2,py=stage.clientHeight/2) {
   draw();
 }
 
+function updateTitle(){
+  if(!current)return;
+  const box=current.title.querySelector('h2').getBoundingClientRect(), view=stage.getBoundingClientRect();
+  const show=camera.z*33<13 || box.top<view.top || box.bottom>view.bottom || (box.left+box.right)/2<view.left || (box.left+box.right)/2>view.right;
+  current.title.style.opacity=show?'0':'1';
+  el('sticky-name').textContent=show?current.collection.name:'';
+}
+function refreshSearch(){
+  const results=el('find-results'),term=el('find-term').value.trim();
+  results.replaceChildren();
+  for(const {button,field,node,album} of buttons.values()){
+    const active=term && field===current, match=active && matchesCollection(album,term);
+    button.classList.toggle('muted-match',Boolean(active&&!match));
+    button.classList.toggle('found-match',Boolean(match));
+    if(match){
+      const result=make('button','',node.rank+' · '+album.title+' — '+album.artist);
+      result.onclick=()=>{
+        selection.clear();selection.add(node.id);updateSelection();
+        camera.z=Math.max(camera.z,0.85);
+        camera.x=stage.clientWidth/2-(field.origin+node.x+node.size/2)*camera.z;
+        camera.y=stage.clientHeight/2-(node.y+node.size/2)*camera.z;draw();
+        button.focus({preventScroll:true});
+      };
+      results.append(result);
+    }
+  }
+  if(term&&!results.childElementCount)results.textContent='No matching albums.';
+}
+collectionSearch(refreshSearch);
+
 function draw() {
   scheduleCamera();
   world.style.transform = 'translate('+camera.x+'px,'+camera.y+'px) scale('+camera.z+')';
+  updateTitle();
   el('scale').textContent = Math.round(camera.z*100)+'%';
 }
 
@@ -377,13 +417,29 @@ stage.addEventListener('pointerup',e=>{
   }
 });
 stage.addEventListener('pointercancel',()=>{resetGesture();paintArchive(archive);});
-stage.addEventListener('wheel',event=>{
-  if(!current||drag)return;
+let trackpadScale=null;
+stage.addEventListener('gesturestart',event=>{
+  event.preventDefault();trackpadScale=event.scale||1;
+},{passive:false});
+stage.addEventListener('gesturechange',event=>{
   event.preventDefault();
+  if(current && !drag && trackpadScale && event.scale>0){
+    const p=point(event);zoom(event.scale/trackpadScale,p.x,p.y);
+    trackpadScale=event.scale;
+  }
+},{passive:false});
+stage.addEventListener('gestureend',event=>{event.preventDefault();trackpadScale=null;},{passive:false});
+stage.addEventListener('wheel',event=>{
+  event.preventDefault();
+  if(!current||drag||trackpadScale)return;
   const unit=event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1;
-  if(event.shiftKey || Math.abs(event.deltaX)>Math.abs(event.deltaY)){
-    camera.x-=(event.deltaX||event.deltaY)*unit;draw();nearestField();
-  }else {const p=point(event);zoom(Math.exp(-event.deltaY*unit*.002),p.x,p.y);}
+  if(event.ctrlKey || event.metaKey){
+    const p=point(event);zoom(Math.exp(-event.deltaY*unit*.012),p.x,p.y);
+  }else{
+    camera.x-=(event.shiftKey&&!event.deltaX?event.deltaY:event.deltaX)*unit;
+    camera.y-=(event.shiftKey&&!event.deltaX?0:event.deltaY)*unit;
+    draw();nearestField();
+  }
 },{passive:false});
 stage.addEventListener('keydown',event=>{
   if (!current) return;

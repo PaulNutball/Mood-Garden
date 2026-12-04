@@ -29,18 +29,18 @@ You can create collections, enter albums manually, move ranks, explore the unive
 
 Drag a cover to place it. Higher cover centers rank first, and covers at equal heights retain their previous order. Shift-click to toggle individual records or drag a rectangle in empty space to select a group. Select **Pan** or hold Space over the canvas to navigate. The selection toolbar changes cover sizes around their centers and applies organization actions to the selected covers.
 
-Undo and redo are shared between Rankings and Universe and retain the last 32 edits per collection on the device. Backups include the current layout and camera position. Restoring a backup starts a fresh edit history. Existing ranking archives receive a one-time iceberg placement that follows their saved order.
+Undo and redo are shared between Rankings and Universe and retain the last 32 edits per collection on the device. Backups include the current layout and camera position. Restoring a backup starts a fresh edit history. Existing ranking archives receive a one-time pyramid placement that follows their saved order.
 
 ## Move an archive to another site or device
 
-In Rankings, open **Archive backup** in the sidebar. On narrow screens first open **Collections**. **Export JSON** saves the album records, artwork references, collections, ranking order and relationship records. Keep this file private. To restore, select the JSON file, review the counts, then choose **Replace local archive**. Export the destination archive first if you want to keep a separate copy. Artwork downloads resume when online.
+In Rankings, open **Archive backup** in the sidebar. On narrow screens first open **Collections**. **Export complete archive** saves the album records, artwork references, collections, ranking order and relationship records. Keep this file private. To restore, select the JSON file, review the counts, then choose **Replace local archive**. Use **Export active collection** for a single ranking. Choose **Import as new collections** to keep existing collections and layouts. Export the destination archive first if you want to keep a separate copy. Artwork downloads resume when online.
 
 On the first visit to Phase 2 at the **same origin**, the app copies the Phase 1 local archive into IndexedDB, retaining the original local-storage entry. Close older Phase 1 tabs before editing. A different hostname, port, browser profile or device has its own archive. To move your localhost rankings to production, export on localhost and import on the live URL. Publication distributes the application and the fictional sample collection. Each visitor supplies their own listening history.
 
 ## Updates
 
-When changing a cached page, script, style or image, update the `RELEASE` value in `sw.js` and include any new shell dependency in its file list. The browser installs the shell as a unit. Close older Mood Garden windows and reopen to use the new version. Shell cache updates preserve IndexedDB and the separate artwork cache. [Service worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
+When changing a cached page, script, style or image, update the release number in `version.js` and include any new shell dependency in its file list. The browser installs the shell as a unit. Close older Mood Garden windows and reopen to use the new version. Shell cache updates preserve IndexedDB and the separate artwork cache. [Service worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
 
 ## Release numbers
 
-The numbered public alpha begins at 0.1.3. Use major.minor.patch numbers. Increment patch for fixes and refinements, minor for a new feature release, and major for a breaking release. Before publishing, update the ALPHA label on each view and the service-worker RELEASE to the same number, then tag the tested commit as vMAJOR.MINOR.PATCH.
+The numbered public alpha begins at 0.1.3. Use major.minor.patch numbers. Increment patch for fixes and refinements, minor for a new feature release, and major for a breaking release. Before publishing, update the single release number in `version.js` and add a concise entry to `CHANGELOG.md`, then tag the tested commit as vMAJOR.MINOR.PATCH.

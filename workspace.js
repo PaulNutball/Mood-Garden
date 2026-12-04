@@ -1,3 +1,4 @@
+import {collectionSearch,matchesCollection} from './collection-search.js';
 import {libraryBrowser} from './library-browser.js';
 import {readStore, saveStore, appendLibrary, addAlbums, addToLibrary, resolveAlbumId, watchStore} from './store.js';
 import {placeAtRank} from './universe-layout.js';
@@ -62,7 +63,12 @@ async function start() {
     resetTools();library=false;mode='details';selected=state.orders[id]?.[0];commit(draft=>{draft.active=id;});
     document.querySelector('.rail').classList.remove('open');$('mobile-nav').setAttribute('aria-expanded','false');
   }
+  collectionSearch(()=>render());
+  let searchScope;
   function render(){
+    const scope=library?null:state.active;
+    if(searchScope!==scope){$('find-panel').hidden=true;$('find-toggle').setAttribute('aria-expanded','false');$('find-term').value='';searchScope=scope;}
+    $('find-toggle').hidden=library;
     const c=collection(), ids=list();
     document.querySelectorAll('a[href*="universe.html"]').forEach(link=>{link.href='./universe.html?collection='+encodeURIComponent(c.id);});
     for(const direction of ['undo','redo'])$(direction).disabled=library || !state.history?.[c.id]?.[direction]?.length;
@@ -79,8 +85,9 @@ async function start() {
     if(library)mountMain($('rows'),state,c.id,bulkAdd,id=>{selected=id;mode='details';renderPanel();openPanel();});
     else $('rows').innerHTML=ids.map((id,i)=>{
       const a=state.albums[id];
+      if(!matchesCollection(a,$('find-term').value))return '';
       return '<div class="row '+(id===selected?'selected':'')+'" data-id="'+esc(id)+'" draggable="'+!library+'"><span class="rank">'+(library?'':String(i+1).padStart(2,'0'))+'</span><button class="album" aria-label="View '+esc(a.title)+' details">'+art(a)+'<span><span class="name">'+esc(a.title)+'</span><span class="artist">'+esc(a.artist)+'</span></span></button><span class="date">'+esc(a.year)+'</span><span class="handle" aria-hidden="true">'+(library?'':'⠿')+'</span></div>';
-    }).join('') || '<p class="empty">'+(library?'Find an album, add one manually, or import your Spotify library.':'Add your first album to start ranking.')+'</p>';
+    }).join('') || '<p class="empty">'+(library?'Find an album, add one manually, or import your Spotify library.':$('find-term').value?'No matching albums.':'Add your first album to start ranking.')+'</p>';
     renderPanel();
   }
   function art(a,cls='thumb'){return a.image?'<img loading="lazy" draggable="false" class="'+cls+'" src="'+esc(a.image)+'" alt="">':'<span class="'+cls+'" aria-label="Artwork unavailable"></span>';}

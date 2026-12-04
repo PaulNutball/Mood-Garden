@@ -9,17 +9,17 @@
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./universe.css">
   <script type="module" src="./universe.js"></script>
-</head>
+<script defer src="./version.js"></script></head>
 <body>
 <header class="mast">
-  <a class="brand" href="./index.html"><span aria-hidden="true">✳</span> Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1">ALPHA 0.1.3</small></a>
+  <a class="brand" href="./index.html"><span aria-hidden="true">✳</span> Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1" data-release>ALPHA</small></a>
   <nav aria-label="Workspace"><a href="./index.html">Rankings</a><a href="./universe.html" aria-current="page">Universe</a></nav>
 </header>
 <main>
   <div class="editor-bar" aria-label="Canvas tools"><label class="jump"><span class="sr-only">Explore collection</span><select id="jump"></select></label>
     <div class="tool-group"><button id="select-mode" aria-pressed="true">Select</button><button id="pan-mode" aria-pressed="false">Pan</button></div>
-    <div class="tool-group"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
-    <button id="select-all">Select all</button><button id="add-record" aria-expanded="false" aria-controls="sources">+ Add albums</button>
+    <div class="tool-group"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="find-toggle" aria-label="Search collection" title="Search collection" aria-expanded="false" aria-controls="find-panel">⌕</button><div id="find-panel" hidden><input id="find-term" type="search" aria-label="Search active collection" placeholder="Search this collection"><button id="find-close" aria-label="Close search">×</button><div id="find-results" aria-live="polite"></div></div></div>
+    <span id="sticky-name"></span><button id="select-all">Select all</button><button id="add-record" aria-expanded="false" aria-controls="sources">+ Add albums</button>
   </div>
   <section id="sources" hidden aria-label="Add to this collection">
     <form id="catalog-form"><label>Album or artist<input id="catalog-term" maxlength="200" required></label><button>Search catalog</button></form>
@@ -41,14 +41,14 @@
   <div class="selection-tools" id="selection-tools" hidden aria-label="Selection actions">
     <output id="selected-count"></output>
     <div class="tool-group"><button id="shrink" aria-label="Shrink selected covers">Size −</button><button id="grow" aria-label="Enlarge selected covers">Size +</button></div>
-    <label><span class="sr-only">Organization action</span><select id="arrangement"><option value="iceberg">Iceberg</option><option value="hierarchy">Ranked column</option><option value="grid">Grid</option><option value="align-y">Align horizontally</option><option value="align-x">Align vertically</option><option value="distribute">Distribute vertically</option><option value="normalize">Equal cover sizes</option><option value="default">Rank-based sizes</option></select></label>
+    <label><span class="sr-only">Organization action</span><select id="arrangement"><option value="pyramid">Pyramid</option><option value="iceberg">Iceberg</option><option value="hierarchy">Ranked column</option><option value="grid">Grid</option><option value="align-y">Align horizontally</option><option value="align-x">Align vertically</option><option value="distribute">Distribute vertically</option><option value="normalize">Equal cover sizes</option><option value="default">Rank-based sizes</option></select></label>
     <button id="apply">Apply</button><button id="remove">Remove</button><button id="clear">Deselect</button>
   </div>
   <div class="shelf">
     <div id="detail" aria-live="polite" aria-atomic="true"></div>
     <a id="edit" href="./index.html">Edit ranking</a>
   </div>
-  <footer><details><summary>Canvas controls</summary><p id="instructions">Drag a cover to rank it. Drag empty space to select a group. Shift-click to toggle a cover. Hold Space to pan, or use Pan. Scroll or pinch to zoom. Arrow keys move selected covers.</p></details><a href="./cosmos.html">Original cosmos</a></footer>
+  <footer><details><summary>Canvas controls</summary><p id="instructions">Drag a cover to rank it. Drag empty space to select a group. Shift-click to toggle a cover. Hold Space to pan, or use Pan. Scroll to pan. Pinch or Ctrl-scroll to zoom. Arrow keys move selected covers.</p></details><a href="./cosmos.html">Original cosmos</a></footer>
   <p id="error" role="status" hidden></p>
 </main>
 <footer style="padding:8px 16px;color:#99939f;font:12px/1.4 system-ui">Early development — features may change.</footer></body>

@@ -1,0 +1,42 @@
+# Running Mood Garden
+
+Mood Garden uses static HTML, CSS and browser modules. Vercel serves the workspace at the site root and runs the functions in `api/`. Each browser keeps its own archive in IndexedDB.
+
+## Local preview
+
+From the project directory, run `python3 -m http.server 4173 --bind 127.0.0.1` and open [Mood Garden](http://127.0.0.1:4173/). Reuse the same host, port and browser profile to access existing rankings. The static preview supports manual entry, public catalog search, backup, the universe and offline installation. Spotify sign-in needs the Vercel functions.
+
+## Deploy with GitHub and Vercel
+
+1. Copy these files, including `api/`, `assets/`, `sw.js` and the manifest, into the root of the Mood Garden repository. Commit them to the branch used for a Vercel preview. Exclude private archive exports and local environment files.
+2. In Vercel, use the existing Mood Garden project and connected GitHub repository. For a new project, import that repository. Set its root to the directory containing `index.html`, choose **Other** for the framework, leave the build command empty and use the project root as the output directory. The application has no build or dependency-install step. [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build)
+3. For optional Spotify access, configure `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REDIRECT_URI` in Vercel. Set the redirect URI to the exact HTTPS production root, including the trailing slash, and register that same URI in the Spotify application. To test OAuth on a preview, give that environment its own registered callback. The token exchange runs in the function, and its short-lived session cookie is HttpOnly.
+4. Open the preview. Create a collection, search for an album, add it and follow **Universe**. Check installation and offline reopening before promoting the preview or merging to the production branch. Use one stable HTTPS domain for ongoing access to the same archive.
+
+## Find and identify albums
+
+**Add albums → Search** uses MusicBrainz release groups and Cover Art Archive artwork. Enter a title, an artist, or words from both. A MusicBrainz account is optional. **Manual** accepts a title, artist, optional release year and optional HTTPS artwork link. Spotify search becomes available in the catalog selector when connected, and **Import** accepts saved albums and playlist links.
+
+Mood Garden first matches provider identifiers, then checks for a single matching artist and album title with compatible release years. Different known years stay distinct. Ambiguous records can be reviewed in the ranking. A missing sleeve leaves the album available to rank.
+
+## Install and use offline
+
+Open the live site online once. On a supported desktop browser, choose its install-app command. On iPhone or iPad, open the website in Safari and use **Share → Add to Home Screen**. Keep the app open until the Rankings sidebar shows **Offline ready**. Rankings and Universe share a service worker that caches both views, their scripts, the sample sleeves and the icons.
+
+You can create collections, enter albums manually, move ranks, explore the universe and use JSON backups offline. The app downloads saved external artwork while online. Availability depends on the source, download completion and free browser storage. A browser can reclaim cached data under storage pressure. [Browser storage limits](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+
+## Edit a collection in Universe
+
+Drag a cover to place it. Higher cover centers rank first, and covers at equal heights retain their previous order. Shift-click to toggle individual records or drag a rectangle in empty space to select a group. Select **Pan** or hold Space over the canvas to navigate. The selection toolbar changes cover sizes around their centers and applies organization actions to the selected covers.
+
+Undo and redo are shared between Rankings and Universe and retain the last 32 edits per collection on the device. Backups include the current layout and camera position. Restoring a backup starts a fresh edit history. Existing ranking archives receive a one-time iceberg placement that follows their saved order.
+
+## Move an archive to another site or device
+
+In Rankings, open **Archive backup** in the sidebar. On narrow screens first open **Collections**. **Export JSON** saves the album records, artwork references, collections, ranking order and relationship records. Keep this file private. To restore, select the JSON file, review the counts, then choose **Replace local archive**. Export the destination archive first if you want to keep a separate copy. Artwork downloads resume when online.
+
+On the first visit to Phase 2 at the **same origin**, the app copies the Phase 1 local archive into IndexedDB, retaining the original local-storage entry. Close older Phase 1 tabs before editing. A different hostname, port, browser profile or device has its own archive. To move your localhost rankings to production, export on localhost and import on the live URL. Publication distributes the application and the fictional sample collection. Each visitor supplies their own listening history.
+
+## Updates
+
+When changing a cached page, script, style or image, update the `RELEASE` value in `sw.js` and include any new shell dependency in its file list. The browser installs the shell as a unit. Close older Mood Garden windows and reopen to use the new version. Shell cache updates preserve IndexedDB and the separate artwork cache. [Service worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)

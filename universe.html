@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121116">
+  <title>Album Universe · Mood Garden</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./universe.css">
+  <script type="module" src="./universe.js"></script>
+</head>
+<body>
+<header class="mast">
+  <a class="brand" href="./index.html"><span aria-hidden="true">✳</span> Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1">ALPHA</small></a>
+  <nav aria-label="Workspace"><a href="./index.html">Rankings</a><a href="./universe.html" aria-current="page">Universe</a></nav>
+</header>
+<main>
+  <div class="heading"><div><div class="kicker">Personal music archive</div><h1>Album universe</h1></div>
+    <label class="jump">Explore collection <select id="jump"></select></label>
+  </div>
+  <div class="editor-bar" aria-label="Canvas tools">
+    <div class="tool-group"><button id="select-mode" aria-pressed="true">Select</button><button id="pan-mode" aria-pressed="false">Pan</button></div>
+    <div class="tool-group"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
+    <button id="select-all">Select all</button><button id="add-record" aria-expanded="false" aria-controls="sources">+ Add albums</button>
+  </div>
+  <section id="sources" hidden aria-label="Add to this collection">
+    <form id="catalog-form"><label>Album or artist<input id="catalog-term" maxlength="200" required></label><button>Search catalog</button></form>
+    <form id="entry-form"><label>Album title<input name="title" required maxlength="300"></label><label>Artist<input name="artist" required maxlength="300"></label><label>Year<input name="year" type="number" min="1000" max="9999"></label><button>Add manually</button></form>
+    <label>From your archive<select id="available"></select></label><button id="append">Add to collection</button>
+    <div id="matches"></div><p id="source-status" role="status"></p>
+  </section>
+  <div class="observatory">
+    <div id="stage" tabindex="0" role="region" aria-label="Interactive album universe" aria-describedby="instructions">
+      <a href="#less" class="skip-records">Skip to universe controls</a>
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div id="world"></div><div id="marquee" hidden></div>
+    </div>
+    <div class="controls" role="group" aria-label="Universe navigation">
+      <button id="less" aria-label="Zoom out" title="Zoom out">−</button><output id="scale" aria-label="Zoom level">100%</output><button id="more" aria-label="Zoom in" title="Zoom in">+</button>
+      <span></span><button id="fit" title="Fit this collection">Fit</button><button id="all" title="Show all collections">Show all</button>
+    </div>
+  </div>
+  <div class="selection-tools" id="selection-tools" hidden aria-label="Selection actions">
+    <output id="selected-count"></output>
+    <div class="tool-group"><button id="shrink" aria-label="Shrink selected covers">Size −</button><button id="grow" aria-label="Enlarge selected covers">Size +</button></div>
+    <label><span class="sr-only">Organization action</span><select id="arrangement"><option value="iceberg">Iceberg</option><option value="hierarchy">Ranked column</option><option value="grid">Grid</option><option value="align-y">Align horizontally</option><option value="align-x">Align vertically</option><option value="distribute">Distribute vertically</option><option value="normalize">Equal cover sizes</option><option value="default">Rank-based sizes</option></select></label>
+    <button id="apply">Apply</button><button id="remove">Remove</button><button id="clear">Deselect</button>
+  </div>
+  <div class="shelf">
+    <div id="detail" aria-live="polite" aria-atomic="true"></div>
+    <a id="edit" href="./index.html">Edit ranking</a>
+  </div>
+  <footer><p id="instructions">Drag a cover to rank it. Drag empty space to select a group. Shift-click to toggle a cover. Hold Space to pan, or use Pan. Scroll or pinch to zoom. Arrow keys move selected covers.</p><a href="./cosmos.html">Original cosmos</a></footer>
+  <p id="error" role="status" hidden></p>
+</main>
+<footer style="padding:8px 16px;color:#99939f;font:12px/1.4 system-ui">Early development — features may change.</footer></body>
+</html>

@@ -1,0 +1,263 @@
+import {sampleAlbums} from './demo.js';
+
+import {seedPositions, sizeFor} from './universe-layout.js';
+
+const legacyKey = 'mood-garden.rankings.v1';
+const dbName = 'mood-garden-archive';
+const storeName = 'archives';
+const archiveKey = 'personal';
+let connection;
+let channel;
+const listeners = new Set();
+
+function initial() {
+  const userId = crypto.randomUUID();
+  return {
+    version: 2, revision: 0, user: {id:userId},
+    albums: Object.fromEntries(sampleAlbums.map(album => [album.id, album])),
+    collections: [{id:'sample', userId, name:'Studio selections', year:null, sample:true}],
+    orders: {sample:sampleAlbums.map(album => album.id)},
+    library: [], relationships: [], active:'sample'
+  };
+}
+
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validId = id => typeof id === 'string' && id.trim() && !Object.hasOwn(Object.prototype, id) && id !== 'prototype';
+const validText = value => typeof value === 'string' && value.trim();
+const validYear = value => value == null || value === '' || /^\d{4}$/.test(String(value));
+function validImage(value) {
+  if (!value) return true;
+  if (typeof value !== 'string') return false;
+  if (/^assets\/[\w.-]+\.(jpg|jpeg|webp|png)$/i.test(value)) return true;
+  try {const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password;}
+  catch {return false;}
+}
+
+export function validateArchive(state) {
+  function check(ok, detail) {if (!ok) throw new Error('Invalid archive. ' + detail);}
+  check(isRecord(state) && [1,2,3].includes(state.version), 'Unsupported format or version.');
+  check(isRecord(state.user) && validId(state.user.id), 'Missing archive owner.');
+  check(isRecord(state.albums) && isRecord(state.orders), 'Missing album or ranking records.');
+  for (const [id, a] of Object.entries(state.albums)) {
+    check(validId(id) && isRecord(a) && a.id === id && validText(a.title) && validText(a.artist), 'Invalid album record.');
+    check(validYear(a.year) && validImage(a.image), 'Invalid album year or artwork URL.');
+    check(a.aliases === undefined || Array.isArray(a.aliases) && a.aliases.every(validId), 'Invalid album identifiers.');
+  }
+  const knownAlbums = ids => Array.isArray(ids) && new Set(ids).size === ids.length &&
+    ids.every(id => validId(id) && Object.hasOwn(state.albums, id));
+  check(Array.isArray(state.collections) && state.collections.length, 'Missing collections.');
+  const collections = new Set();
+  for (const c of state.collections) {
+    check(isRecord(c) && validId(c.id) && validText(c.name) && validYear(c.year) && c.userId === state.user.id, 'Invalid collection.');
+    check(!collections.has(c.id) && Object.hasOwn(state.orders,c.id) && knownAlbums(state.orders[c.id]), 'Invalid ranking order.');
+    collections.add(c.id);
+  }
+  check(Object.keys(state.orders).every(id => collections.has(id)) && collections.has(state.active), 'Unknown collection.');
+  check(knownAlbums(state.library) && Array.isArray(state.relationships), 'Invalid library or relationships.');
+  if(state.version===3){
+    check(isRecord(state.spatial), 'Missing cover positions.');
+    for(const cid of collections){
+      const points=state.spatial[cid], ids=state.orders[cid];
+      check(isRecord(points) && Object.keys(points).length===ids.length,'Incomplete collection layout.');
+      let y=-Infinity;
+      for(const id of ids){
+        const p=points[id];
+        check(isRecord(p) && [p.x,p.y,p.size,p.tilt].every(Number.isFinite) && p.size>0 &&
+          typeof p.manual==='boolean' && p.y>=y,'Invalid cover position, size or order.');
+        y=p.y;
+      }
+    }
+  }
+  return state;
+}
+
+function upgrade(state){
+  validateArchive(state);
+  if(state.version===3)return state;
+  const spatial=Object.fromEntries(state.collections.map(c=>[c.id,seedPositions(c.id,state.orders[c.id])]));
+  return {...state, version:3, spatial, history:{}};
+}
+
+function database() {
+  if (!connection) {
+    connection = new Promise((resolve, reject) => {
+      const request = indexedDB.open(dbName, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(storeName);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {db.close(); connection = undefined;};
+        resolve(db);
+      };
+    }).catch(error => {connection = undefined; throw error;});
+  }
+  return connection;
+}
+
+// Read, compare and write in one IndexedDB transaction, including first-run migration.
+async function transaction(mode, action) {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName,mode);
+    const records = tx.objectStore(storeName);
+    const request = records.get(archiveKey);
+    let result, failure;
+    request.onsuccess = () => {
+      try {result = action(request.result, records);}
+      catch (error) {failure = error; tx.abort();}
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(failure || tx.error || new Error('Archive transaction interrupted.'));
+  });
+}
+
+export async function readStore() {
+  const saved = await transaction('readonly', data => data);
+  if (saved?.version===3) return saved;
+  return transaction('readwrite', (current, records) => {
+    if (current) {
+      const updated=upgrade(current);
+      records.put(updated,archiveKey);
+      return updated;
+    }
+    const legacy = localStorage.getItem(legacyKey);
+    const archive = legacy === null ? initial() : {...validateArchive(JSON.parse(legacy)), version:2, revision:0};
+    const updated=upgrade(archive);
+    records.add(updated, archiveKey);
+    return updated;
+  });
+}
+
+function emit(state) {
+  for (const listener of listeners) listener(structuredClone(state));
+}
+// Additions start below the last cover. Removing an album leaves its neighbours in place.
+function reconcileMembership(state) {
+  for(const c of state.collections) {
+    const ids=state.orders[c.id];
+    const points=state.spatial[c.id] ??= {};
+    if(ids.length && !Object.keys(points).length){
+      state.spatial[c.id]=seedPositions(c.id,ids);
+      continue;
+    }
+    let template;
+    const keep=new Set(ids);
+    for(const id of Object.keys(points)) if(!keep.has(id))delete points[id];
+    ids.forEach((id,i)=>{
+      if(points[id])return;
+      const before=points[ids[i-1]];
+      const size=sizeFor(i+1);
+      template ??= seedPositions(c.id,ids);
+      const candidate=template[id];
+      const y=before && candidate.y<before.y ? before.y+(before.size+size)/2+24 : candidate.y;
+      points[id]={...candidate,y};
+    });
+  }
+}
+function snapshot(state,cid){return {ids:state.orders[cid],points:state.spatial[cid]};}
+export async function saveStore(state,options={}) {
+  const saved = await transaction('readwrite', (current, records) => {
+    if (!current || state.revision !== current.revision) {
+      throw new DOMException('The archive changed in another view. Retry your edit.', 'VersionError');
+    }
+    const next=options.replace?upgrade(state):state;
+    const history=options.replace?{}:structuredClone(current.history || {});
+    if(!options.replace)reconcileMembership(next);
+    for(const c of next.collections){
+      const cid=c.id;
+      if(options.replace || !current.spatial?.[cid])continue;
+      const old=snapshot(current,cid);
+      if(options.direction && options.cid===cid){
+        const undo=options.direction==='undo';
+        const h=history[cid];
+        const prior=h?.[undo?'undo':'redo'].pop();
+        if(!prior)throw Error('No edit to restore.');
+        h[undo?'redo':'undo'].push(old);
+        next.orders[cid]=prior.ids;
+        next.spatial[cid]=prior.points;
+      } else if(JSON.stringify(old)!==JSON.stringify(snapshot(next,cid))){
+        const h=history[cid] ??= {undo:[],redo:[]};
+        h.undo.push(old);
+        if(h.undo.length>32)h.undo.shift();
+        h.redo=[];
+      }
+    }
+    next.history=history;
+    next.revision=current.revision+1;
+    validateArchive(next);
+    records.put(next, archiveKey);
+    return next;
+  });
+  state.revision = saved.revision;
+  emit(saved);
+  if (typeof BroadcastChannel === 'function') getChannel().postMessage(saved.revision);
+  return saved;
+}
+function getChannel() {
+  if (!channel) {
+    channel = new BroadcastChannel(dbName);
+    channel.onmessage = refreshWatchers;
+  }
+  return channel;
+}
+function refreshWatchers() {if (listeners.size) readStore().then(emit).catch(() => {});}
+export function watchStore(listener) {
+  listeners.add(listener);
+  if (typeof BroadcastChannel === 'function') getChannel();
+  window.addEventListener('focus', refreshWatchers);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.removeEventListener('focus',refreshWatchers);
+  };
+}
+
+const normalized = text => text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/&/g,' and ').replace(/[^\p{L}\p{N}]/gu,'');
+const signature = a => normalized(a.artist) + '\n' + normalized(a.title);
+function identityIndex(state) {
+  const ids = new Map(), titles = new Map();
+  for (const a of Object.values(state.albums)) {
+    ids.set(a.id,a.id);
+    for (const alias of a.aliases || []) ids.set(alias,a.id);
+    const key = signature(a);
+    if (!titles.has(key)) titles.set(key,[]);
+    titles.get(key).push(a);
+  }
+  return {ids,titles};
+}
+function lookup(index, album) {
+  if (index.ids.has(album.id)) return index.ids.get(album.id);
+  const matches = index.titles.get(signature(album)) || [];
+  const candidates = matches.filter(a => !a.year || !album.year || String(a.year) === String(album.year));
+  return candidates.length === 1 ? candidates[0].id : null;
+}
+export function resolveAlbumId(state, album) {return lookup(identityIndex(state),album);}
+
+function ingest(state, albums, collectionId) {
+  const index = identityIndex(state);
+  const library = new Set(state.library);
+  const ranked = collectionId ? new Set(state.orders[collectionId]) : library;
+  const before = ranked.size;
+  for (const album of albums) {
+    const id = lookup(index,album) || album.id;
+    let existing = state.albums[id];
+    if (!existing) {
+      existing = state.albums[id] = {...album};
+      const key = signature(album);
+      if (!index.titles.has(key)) index.titles.set(key,[]);
+      index.titles.get(key).push(existing);
+    } else {
+      if (id !== album.id) existing.aliases = [...new Set([...(existing.aliases || []),album.id])];
+      if (!existing.image && album.image) existing.image = album.image;
+      if (!existing.year && album.year) existing.year = album.year;
+    }
+    index.ids.set(album.id,id);
+    ranked.add(id);
+    if (!id.startsWith('sample:')) library.add(id);
+  }
+  if (collectionId) state.orders[collectionId] = [...ranked];
+  state.library = [...library];
+  return ranked.size - before;
+}
+export function addAlbums(state, collectionId, albums) {return ingest(state,albums,collectionId);}
+export function addToLibrary(state, albums) {return ingest(state,albums,null);}

@@ -1,3 +1,4 @@
+import {resultsTable} from './results.js';
 import {bracket,schedule,seedBracket} from './bracket.js';
 import './register.js';
 import {readStore,saveStore,watchStore} from './store.js';
@@ -18,10 +19,17 @@ const methods=['Adaptive','Random','Existing ranking','Musical similarity'], mod
 async function change(fn){
   if(busy)return;busy=true;
   try{const draft=structuredClone(state);draft.reflections??=[];const active=draft.reflections.find(s=>s.cid===cid&&s.status==='active');
-    if(active&&active.version<3){active.seeding??=[...active.ids];active.version=3;active.engine=3;}
+    if(active&&active.version<4){active.seeding??=[...active.ids];active.version=4;active.engine=4;}
     fn(draft,active);state=await saveStore(draft);el('message').textContent='';}
   catch(e){state=await readStore();el('message').textContent=e.name==='VersionError'?'Your archive changed in another tab. Please retry.':e.message;}
   finally{busy=false;render();}
+}
+function collectionPrior(d,cid){
+  if(d.reflections?.some(r=>r.cid===cid&&r.status==='accepted'))return 'reflected';
+  const history=d.history?.[cid]?.undo||[];
+  if(history.some(h=>h.ids.length===d.orders[cid].length&&h.ids.some((id,i)=>id!==d.orders[cid][i])&&h.ids.every(id=>d.orders[cid].includes(id))))return 'established';
+  if(history.length&&history.every(h=>h.ids.every((id,i)=>id===d.orders[cid][i]))&&!history[0].ids.length)return 'import';
+  return 'established';
 }
 function setup(){
   const ids=state.orders[cid];
@@ -30,11 +38,11 @@ function setup(){
   el('start').onclick=()=>{
     const picked=[...document.querySelectorAll('.scope input:checked')].map(b=>b.value);
     if(picked.length<2){el('message').textContent='Choose at least two albums.';return;}
-    change(d=>{const s={version:3,engine:3,id:crypto.randomUUID(),cid,date:new Date().toISOString(),baseline:[...ids],ids:picked,events:[],method:el('method').value,mode:'Minimal',seed:Math.random()*10000,status:'active'};s.seeding=seedBracket(s,d.albums);const first=schedule(s);s.slot=first.slot;s.pair=first.pair;d.reflections.push(s);review=false;});
+    change(d=>{const s={version:4,engine:4,prior:collectionPrior(d,cid),id:crypto.randomUUID(),cid,date:new Date().toISOString(),baseline:[...ids],ids:picked,events:[],method:el('method').value,mode:'Minimal',seed:Math.random()*10000,status:'active'};s.seeding=seedBracket(s,d.albums);const first=schedule(s);s.slot=first.slot;s.pair=first.pair;d.reflections.push(s);review=false;});
   };
 }
 const response={left:'Preferred the first album',right:'Preferred the second album',same:'Same-Same but Different',skip:'Skipped'};
-function decide(choice){const note=el('note')?.value||'';change((d,s)=>{s.events.push({pair:s.pair,choice,note,slot:s.slot});delete s.refined;const next=schedule(s);s.settled=!next.pair;
+function decide(choice){const note=el('note')?.value||'';change((d,s)=>{s.events.push({pair:s.pair,choice,note,slot:s.slot});delete s.adjustments;delete s.refined;const next=schedule(s);s.settled=!next.pair;
     if(next.pair)s.pair=next.pair;s.slot=next.slot;
   });}
 function explore(s){
@@ -53,7 +61,7 @@ function explore(s){
   document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>decide(b.dataset.choice));
   el('mode').onchange=()=>change((d,s)=>s.mode=el('mode').value);
 
-  el('undo').onclick=()=>change((d,s)=>{const prior=s.events.pop();s.pair=prior.pair;s.slot=prior.slot;delete s.settled;delete s.refined;});
+  el('undo').onclick=()=>change((d,s)=>{const prior=s.events.pop();s.pair=prior.pair;s.slot=prior.slot;delete s.settled;delete s.adjustments;delete s.refined;});
   el('finish').onclick=()=>{review=true;render();};
   if(s.version>=2){
     const tree=model,game=tree.games.find(g=>g.slot===s.slot);
@@ -107,20 +115,15 @@ function summary(s){
     const [a,b]=record.pair;
     if(preferences.graph.group.get(a)===preferences.graph.group.get(b)&&!uncertain.some(e=>e.pair.includes(a)&&e.pair.includes(b)))uncertain.push(record.events.at(-1));
   }
-  const unresolved=new Set(uncertain.flatMap(e=>e.pair));
-  function support(id,i){
-    const graph=preferences.graph;if(!graph||!s.ids.includes(id))return '';
-    if(graph.groups[graph.group.get(id)].length>1)return 'Contradictory preferences';
-    if(unresolved.has(id))return 'Unresolved';
-    const next=order.slice(i+1).find(x=>s.ids.includes(x));
-    const prev=order.slice(0,i).reverse().find(x=>s.ids.includes(x));
-    if(graph.edges.get(id).has(next)||graph.edges.get(prev)?.has(id))return 'Direct comparison';
-    if(next&&graph.reaches(id,next)||prev&&graph.reaches(prev,id))return 'Inferred relationship';
-    return preferences.count.get(id)?'Supporting evidence':'Original order';
-  }
   const conflict=JSON.stringify(s.baseline)!==JSON.stringify(state.orders[cid]);
-  el('app').innerHTML='<h2>Emerging ranking</h2><p>Albums with equal support keep their original order. You can refine their placement here.</p><table><tr><th>Original</th><th>Emerging</th><th>Movement</th></tr>'+order.map((id,i)=>{const delta=s.baseline.indexOf(id)-i;return '<tr><td>'+name(s.baseline[i])+'</td><td>'+name(id)+(' <small>'+support(id,i)+'</small>')+'</td><td>'+(delta>0?'↑ '+delta:delta<0?'↓ '+(-delta):'—')+(s.ids.includes(id)?' <button data-up="'+esc(id)+'" aria-label="Move '+name(id)+' up">↑</button>':'')+'</td></tr>';}).join('')+'</table><details open><summary>Revisit pairings</summary>'+uncertain.map((e,i)=>'<button data-revisit="'+i+'">'+e.pair.map(name).join(' · ')+' · '+response[e.choice]+'</button>').join('')+'<button id="explore">Explore an uncertain placement</button></details><div class="controls"><button id="accept" '+(conflict?'disabled':'')+'>Accept ranking</button><button id="continue">Continue reflecting</button><button id="discard">Discard proposal</button></div>'+(conflict?'<p>The accepted collection changed during this session. Start a new session to apply a ranking to the edited collection.</p>':'');
-  document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>change((d,s)=>{const arr=proposed(s).filter(id=>s.ids.includes(id)),i=arr.indexOf(b.dataset.up);if(i>0)[arr[i-1],arr[i]]=[arr[i],arr[i-1]];s.refined=arr;}));
+  el('app').innerHTML='<h2>Emerging ranking</h2><div id="result-table"></div><details open><summary>Revisit pairings</summary>'+uncertain.map((e,i)=>'<button data-revisit="'+i+'">'+e.pair.map(name).join(' · ')+' · '+response[e.choice]+'</button>').join('')+'<button id="explore">Explore an uncertain placement</button></details><div class="controls"><button id="accept" '+(conflict?'disabled':'')+'>Accept ranking</button><button id="continue">Continue reflecting</button><button id="discard">Discard proposal</button></div>'+(conflict?'<p>The accepted collection changed during this session. Start a new session to apply a ranking to the edited collection.</p>':'');
+  resultsTable(el('result-table'),{s,order,model:preferences,album,move:(id,target,offset)=>{
+    const slots=order.map((id,i)=>s.ids.includes(id)?i:-1).filter(i=>i>=0),arr=slots.map(i=>order[i]),from=arr.indexOf(id);
+    const to=offset?from+offset:slots.indexOf(target);
+    if(to<0||to>=arr.length){el('message').textContent='Choose a participating album’s rank.';return;}
+    if(to===from)return;
+    change((d,s)=>{(s.adjustments??=[]).push([...arr]);arr.splice(to,0,...arr.splice(from,1));s.refined=arr;});
+  },undo:()=>change((d,s)=>{s.refined=s.adjustments.pop();})});
   document.querySelectorAll('[data-revisit]').forEach(b=>b.onclick=()=>change((d,s)=>{const event=uncertain[Number(b.dataset.revisit)];delete s.settled;s.pair=event.pair;s.slot=s.version>=2?bracket(s).games.find(g=>g.deferred&&!g.event&&g.pair.every(id=>event.pair.includes(id)))?.slot:null;review=false;}));
   const previous=document.createElement('details');previous.innerHTML='<summary>Comparison history · revisit a pairing</summary>';
   const records=[...preferences.seen.values()];
@@ -145,7 +148,7 @@ function render(){
 el('history').onclick=e=>{
   const b=e.target.closest('[data-recalculate]');if(!b)return;
   const s=state.reflections.find(s=>s.id===b.dataset.recalculate);
-  const corrected=proposed({...s,version:3,seeding:s.seeding||s.ids,refined:null});
+  const corrected=proposed({...s,version:4,seeding:s.seeding||s.ids,refined:null});
   b.nextElementSibling.textContent='Recalculated · '+corrected.map(id=>album(id).title).join(', ');
 };
 document.onkeydown=e=>{if(session()?.settled||!session()||review||busy||e.repeat||e.target.closest('input,select,textarea,button,[contenteditable]'))return;const choice={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'same'}[e.key];if(choice){e.preventDefault();decide(choice);}};

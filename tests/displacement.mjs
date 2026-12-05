@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {evidence} from '../bracket.js';
+const ids=Array.from({length:97},(_,i)=>'A'+(i+1));
+for(const [a,b] of [[27,3],[29,7]]){
+ const pair=['A'+a,'A'+b],s={ids,version:4,prior:'established',seeding:ids,events:[{pair,choice:'left'}]};
+ const order=evidence(s).order,positions=pair.map(id=>order.indexOf(id)+1);
+ console.log(pair,positions);
+ assert.deepEqual(order.filter(id=>!pair.includes(id)),ids.filter(id=>!pair.includes(id)));
+ assert.deepEqual(positions,a===27?[22,8]:[25,11]);
+ assert.deepEqual(pair.map(id=>evidence({...s,version:3}).order.indexOf(id)+1),a===27?[26,27]:[28,29]);
+ assert(order.every((id,i)=>pair.includes(id)||Math.abs(ids.indexOf(id)-i)<=1));
+}
+const {fitPlacement,placementDiagnostic}=await import('../placement.js');
+const {recordFor}=await import('../results.js');
+const s={ids,seeding:ids,prior:'established',version:4,events:[]};
+for(let i=0;i<40;i++)s.events.push({pair:['A97',ids[i]],choice:'left'});
+assert(fitPlacement(s).order.indexOf('A97')<50);
+const high=fitPlacement(s).order.indexOf('A97');s.events.push({pair:['A97','A1'],choice:'right'});
+assert(fitPlacement(s).order.indexOf('A97')<=high+5);
+const smaller={...s,ids:ids.slice(0,6),seeding:ids.slice(0,6),prior:'import',events:[]};
+for(const [a,b] of [[0,2],[1,3],[2,4],[2,5],[4,3],[5,3]])smaller.events.push({pair:[ids[a],ids[b]],choice:'left',note:'test'});
+assert(fitPlacement(smaller).score.get(ids[0])>fitPlacement(smaller).score.get(ids[1]));
+const before=fitPlacement(smaller);smaller.events.push({pair:ids.slice(0,2),choice:'same'},{pair:ids.slice(0,2),choice:'skip'});
+assert.deepEqual(fitPlacement(smaller),before);
+assert.deepEqual(fitPlacement(JSON.parse(JSON.stringify(smaller))),before);
+assert.equal(recordFor(smaller.events[0],ids[0],0).opponent,ids[2]);
+assert.equal(recordFor(smaller.events[0],ids[2],0).symbol,'↓');
+assert.equal(placementDiagnostic(smaller,ids[0]).records[0].sequence,1);
+const cycle={...s,events:[['A3','A27'],['A27','A50'],['A50','A3']].map(pair=>({pair,choice:'left'}))};
+assert(evidence(cycle).disagreements.length);
+assert(Math.abs(evidence(cycle).order.indexOf('A50')-evidence(cycle).order.indexOf('A3'))>10);

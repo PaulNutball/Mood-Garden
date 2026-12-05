@@ -1,5 +1,10 @@
 # Mood Garden releases
 
+## 0.1.8
+Reflection estimates placement from regularized Bradley–Terry strengths. Each decisive event contributes once, including repeated comparisons. Brackets schedule comparisons. The graph identifies cycles and placement disagreements for follow-up. Established and previously accepted rankings use a Gaussian prior centered on their rank; recognizable append-only imports use a neutral prior. Ambiguous collection histories default to established. Same-Same, skips and byes supply no decisive observations.
+
+Review now has a wide, scrollable results table with original and emerging positions, artwork, signed movement, chronological comparison markers, path records and placement details. Expand Placement to move an album or enter a participating rank. Rows also support dragging. Manual adjustments have their own undo history.
+
 ## 0.1.7
 Reflection now builds a directed preference graph from the ordered session history. Consistent direct decisions and their transitive implications constrain the emerging order. Contradictory groups are identified during review. Inside each group, the balance of recorded preferences determines a provisional placement, followed by supporting evidence and original order for ties.
 

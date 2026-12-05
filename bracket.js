@@ -1,3 +1,4 @@
+import {fitPlacement} from './placement.js';
 import {preferenceGraph,constrainedOrder,refinement} from './preference-graph.js';
 // Fixtures refer to earlier fixture outputs. null means a bye, undefined means pending.
 export function seedBracket(s,albums){
@@ -62,6 +63,11 @@ export function evidence(s, historical=false){
   const tree=bracket(s);
   if(!historical){
     const graph=preferenceGraph(s.ids,s.events);
+    if(s.version>=4 || s.status==='active'){
+      const model=fitPlacement(s),pos=new Map(model.order.map((id,i)=>[id,i]));
+      const disagreements=s.events.filter(e=>['left','right'].includes(e.choice)&&(pos.get(e.pair[0])<pos.get(e.pair[1]))!==(e.choice==='left'));
+      return {stats,seen,count,graph,...model,disagreements,...tree};
+    }
     for(const id of s.ids){
       const n=count.get(id),v=stats.get(id),strength=v.decisiveOpponents.reduce((sum,to)=>sum+raw.get(to),0)/(n||1);
       // A lone decision supplies a hard edge; no numerical bonus is needed.

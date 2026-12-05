@@ -58,6 +58,14 @@ export function refinement(s,model,ready){
     const value=priority-(record?.events.length||0)*2;
     if(!candidates.has(key)||value>candidates.get(key).value)candidates.set(key,{pair:[a,b],value});
   }
+  const pos=new Map(order.map((id,i)=>[id,i]));
+  for(const e of model.disagreements||[]){
+    const [a,b]=e.pair,mid=Math.floor((pos.get(a)+pos.get(b))/2);
+    for(const id of [a,b])for(const i of [pos.get(id)-1,pos.get(id)+1,mid]){
+      const other=order[i];
+      if(other&&other!==a&&other!==b&&!graph.pairs.has(pairKey(id,other)))offer(id,other,26+Math.min(model.count.get(other),5)*.2);
+    }
+  }
   for(const rec of graph.pairs.values()){
     const [a,b]=rec.pair,last=rec.events.at(-1);
     if(graph.group.get(a)===graph.group.get(b))offer(a,b,30);

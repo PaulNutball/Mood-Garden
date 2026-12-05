@@ -1,3 +1,4 @@
+// Frozen v3 graph regressions protect completed historical results. Current placement is tested in displacement.mjs.
 import assert from 'node:assert/strict';
 import {bracket,evidence} from '../bracket.js';
 for(const n of [4,8,16,32,100,256,500]){

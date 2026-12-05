@@ -1,5 +1,7 @@
+import {evidence,schedule} from './bracket.js';
 // Replay only expressed preferences. Equal resonance and skips affect scheduling alone.
 export function estimate(s){
+  if(s.version===2)return evidence(s);
   const score=new Map(s.ids.map(id=>[id,0])), seen=new Map(), count=new Map(s.ids.map(id=>[id,0]));
   for(const h of s.events){
     const [a,b]=h.pair;
@@ -13,6 +15,7 @@ export function estimate(s){
 }
 const key=(a,b)=>JSON.stringify([a,b].sort());
 export function nextPair(s,albums){
+  if(s.version===2)return schedule(s).pair;
   const {order,score,seen,count}=estimate(s),n=order.length;
   let best=-Infinity,pair;
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){

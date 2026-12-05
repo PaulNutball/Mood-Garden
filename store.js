@@ -72,12 +72,13 @@ export function validateArchive(state) {
     check(Array.isArray(state.reflections),'Invalid Reflection sessions.');
     const active=new Set(),sessionIds=new Set();
     for(const s of state.reflections){
-      check(isRecord(s)&&s.version===1&&validId(s.id)&&!sessionIds.has(s.id)&&collections.has(s.cid)&&knownAlbums(s.baseline)&&knownAlbums(s.ids)&&s.ids.length>=2,'Invalid Reflection scope.');
+      check(isRecord(s)&&[1,2].includes(s.version)&&validId(s.id)&&!sessionIds.has(s.id)&&collections.has(s.cid)&&knownAlbums(s.baseline)&&knownAlbums(s.ids)&&s.ids.length>=2,'Invalid Reflection scope.');
+      if(s.version===2)check(s.engine===2&&knownAlbums(s.seeding)&&s.seeding.length===s.ids.length&&s.seeding.every(id=>s.ids.includes(id)),'Invalid bracket seeding.');
       sessionIds.add(s.id);
       const ids=new Set(s.ids),base=new Set(s.baseline),pair=p=>Array.isArray(p)&&p.length===2&&p[0]!==p[1]&&p.every(id=>ids.has(id));
       check(s.ids.every(id=>base.has(id))&&pair(s.pair)&&Number.isFinite(s.seed)&&typeof s.date==='string'&&['active','accepted','discarded'].includes(s.status)&&['Minimal','Bracket','Organic Universe'].includes(s.mode)&&['Quick','Deep','Open'].includes(s.depth)&&['Adaptive','Random','Existing ranking','Musical similarity'].includes(s.method),'Invalid Reflection settings.');
       check(!s.refined||knownAlbums(s.refined)&&s.refined.length===ids.size&&s.refined.every(id=>ids.has(id)),'Invalid emerging order.');
-      check(Array.isArray(s.events)&&s.events.every(e=>isRecord(e)&&pair(e.pair)&&['left','right','same','skip'].includes(e.choice)&&typeof e.note==='string'),'Invalid pairing history.');
+      check(Array.isArray(s.events)&&s.events.every(e=>isRecord(e)&&pair(e.pair)&&['left','right','same','skip'].includes(e.choice)&&typeof e.note==='string'&&(s.version===1||e.slot==null||typeof e.slot==='string'&&/^(Primary path|Rediscovery path|Final reflection)-[1-9]\d*-\d+$/.test(e.slot))),'Invalid pairing history.');
       if(s.status==='active'){check(!active.has(s.cid),'Duplicate active Reflection.');active.add(s.cid);}
     }
   }

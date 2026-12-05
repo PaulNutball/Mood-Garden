@@ -51,6 +51,7 @@ export function mergeArchive(current, incoming){
       if(source.cid!==c.id)continue;
       const map=ids=>ids.map(id=>remap.get(id));
       const session={...source,id:crypto.randomUUID(),cid,baseline:map(source.baseline),ids:map(source.ids),pair:map(source.pair),events:source.events.map(e=>({...e,pair:map(e.pair)}))};
+      if(source.seeding)session.seeding=map(source.seeding);
       if(source.refined)session.refined=map(source.refined);
       (state.reflections??=[]).push(session);
     }

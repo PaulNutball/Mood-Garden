@@ -1,3 +1,4 @@
+import {preferenceGraph,constrainedOrder,refinement} from './preference-graph.js';
 // Fixtures refer to earlier fixture outputs. null means a bye, undefined means pending.
 export function seedBracket(s,albums){
   const ids=[...s.ids];
@@ -42,7 +43,7 @@ export function bracket(s){
   }
   return {games,final};
 }
-export function evidence(s){
+export function evidence(s, historical=false){
   const stats=new Map(s.ids.map(id=>[id,{p:[0,0],r:[0,0],x:[0,0],stages:[0,0],opponents:[],decisiveOpponents:[],same:0,skip:0}]));
   const seen=new Map(),count=new Map(),score=new Map(),raw=new Map();
   for(const e of s.events){
@@ -58,25 +59,25 @@ export function evidence(s){
   }
   const ratio=([a,b])=>(a-b)/(a+b+4);
   for(const [id,v] of stats){raw.set(id,1.4*ratio(v.p)+ratio(v.r)+ratio(v.x));count.set(id,[...v.p,...v.r,...v.x].reduce((a,b)=>a+b,0));}
+  const tree=bracket(s);
+  if(!historical){
+    const graph=preferenceGraph(s.ids,s.events);
+    for(const id of s.ids){
+      const n=count.get(id),v=stats.get(id),strength=v.decisiveOpponents.reduce((sum,to)=>sum+raw.get(to),0)/(n||1);
+      // A lone decision supplies a hard edge; no numerical bonus is needed.
+      score.set(id,Math.max(0,n-1)/(n+4)*(raw.get(id)+.045*(v.stages[0]+v.stages[1])+strength*.1));
+    }
+    return {stats,score,seen,count,order:constrainedOrder(s.ids,graph,score),graph,...tree};
+  }
   for(const [i,id] of s.ids.entries()){
     const v=stats.get(id),n=count.get(id),strength=v.decisiveOpponents.reduce((a,b)=>a+raw.get(b),0)/(n||1);
     score.set(id,((.5-i/(s.ids.length-1))*6+ n*(raw.get(id)+.045*(v.stages[0]+v.stages[1])+strength*.1))/(6+n));
   }
   const order=[...s.ids].sort((a,b)=>score.get(b)-score.get(a));
-  const tree=bracket(s);
   if(tree.final)order.splice(0,order.length,...tree.final,...order.filter(id=>!tree.final.includes(id)));
   return {stats,score,seen,count,order,...tree};
 }
 export function schedule(s){
-  const model=evidence(s),ready=model.games.filter(g=>g.pair.every(Boolean)&&!g.event);
-  const game=ready.find(g=>!g.deferred&&(s.depth!=='Quick'||g.path==='Primary path'))||ready.find(g=>!g.deferred);
-  if(game)return game;
-  // No forced replay of an unresolved fixture. Explore adjacent placement instead.
-  const recent=new Map(s.events.map((e,i)=>[JSON.stringify([...e.pair].sort()),i]));
-  let best,p=-Infinity;
-  for(let i=1;i<model.order.length;i++){
-    const pair=model.order.slice(i-1,i+1),value=-(recent.get(JSON.stringify([...pair].sort()))??-1)-Math.abs(model.score.get(pair[0])-model.score.get(pair[1]))*.01;
-    if(value>p){p=value;best=pair;}
-  }
-  return {pair:best,path:'Placement stage',slot:null};
+  const ready=bracket(s).games.filter(g=>g.pair.every(Boolean)&&!g.event);
+  return ready.find(g=>!g.deferred)||refinement(s,evidence(s),ready);
 }

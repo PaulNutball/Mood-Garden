@@ -1,5 +1,14 @@
 # Mood Garden releases
 
+## 0.1.7
+Reflection now builds a directed preference graph from the ordered session history. Consistent direct decisions and their transitive implications constrain the emerging order. Contradictory groups are identified during review. Inside each group, the balance of recorded preferences determines a provisional placement, followed by supporting evidence and original order for ties.
+
+Among eligible groups, supporting evidence uses the 0.1.6 smoothed path ratios (Primary 1.4, Rediscovery and supplemental 1 each), stage progression and opponent strength. The confidence multiplier is max(0, decisive comparisons − 1) / (decisive comparisons + 4). A single decision establishes its edge immediately. Original order breaks otherwise equivalent placements. Finalists follow the same constraints.
+
+One continuous session replaces depth settings. Deferred fixtures leave other branches available. Refinement considers contradictions, equal resonance, unsupported nearby placements and skipped pairings. Listeners may revisit a fixture explicitly and finish with unresolved placements. Finishing a bracket no longer pins its finalists or interrupts reflection.
+
+Active structured sessions retain their seeds, fixtures, notes and decisions. Historical results remain available with a separate recalculation action.
+
 ## 0.1.6
 Collection switching in Reflection, undoable bulk removal in Rankings, and seeded primary and rediscovery paths with evidence-weighted placement. Existing adaptive sessions retain their original engine.
 

@@ -1,16 +1,17 @@
 import {validateArchive,upgrade} from './store.js';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
-const albumKeys=['id','title','artist','year','originalYear','image','aliases','genres','subgenres','genre','subgenre','addedAt'];
+const albumKeys=['id','title','artist','year','originalYear','image','aliases','genres','subgenres','genre','subgenre','addedAt','preview'];
 export function makeBackup(state, cid, extras={}) {
   const collections=cid?state.collections.filter(c=>c.id===cid):state.collections;
-  const ids=cid?state.orders[cid]:Object.keys(state.albums);
+  const reflections=(state.reflections||[]).filter(s=>!cid||s.cid===cid);
+  const ids=cid?[...new Set([...state.orders[cid],...reflections.flatMap(s=>s.baseline)])]:Object.keys(state.albums);
   const orders={},spatial={};
   for(const c of collections){
     orders[c.id]=state.orders[c.id];
     spatial[c.id]=Object.fromEntries(orders[c.id].map(id=>[id,pick(state.spatial[c.id][id],['x','y','size','manual','tilt'])]));
   }
-  const data={version:3,user:{id:state.user.id},active:cid||state.active,collections:collections.map(c=>pick(c,['name','year','id','sample','userId'])),orders,spatial,
+  const data={reflections,version:3,user:{id:state.user.id},active:cid||state.active,collections:collections.map(c=>pick(c,['name','year','id','sample','userId'])),orders,spatial,
     albums:Object.fromEntries(ids.map(id=>[id,pick(state.albums[id],albumKeys)])),
     library:cid?ids.filter(id=>!id.startsWith('sample:')):state.library,relationships:cid?[]:state.relationships};
   return {format:'mood-garden',schema:1,kind:cid?'collection':'archive',data,...(cid?{}:{extras})};
@@ -46,6 +47,13 @@ export function mergeArchive(current, incoming){
     state.collections.push({...c,id:cid,userId:state.user.id,name:c.name+(clash?' (imported)':'')});
     state.orders[cid]=incoming.orders[c.id].map(id=>remap.get(id));
     state.spatial[cid]=Object.fromEntries(incoming.orders[c.id].map(id=>[remap.get(id),incoming.spatial[c.id][id]]));
+    for(const source of incoming.reflections||[]){
+      if(source.cid!==c.id)continue;
+      const map=ids=>ids.map(id=>remap.get(id));
+      const session={...source,id:crypto.randomUUID(),cid,baseline:map(source.baseline),ids:map(source.ids),pair:map(source.pair),events:source.events.map(e=>({...e,pair:map(e.pair)}))};
+      if(source.refined)session.refined=map(source.refined);
+      (state.reflections??=[]).push(session);
+    }
     if(c.id===incoming.active)state.active=cid;
   }
   const existing=new Set(state.relationships.map(r=>JSON.stringify(r)));

@@ -1,3 +1,4 @@
+import {proposed} from './reflection-engine.js';
 import {collectionSearch,matchesCollection} from './collection-search.js';
 import {libraryBrowser} from './library-browser.js';
 import {readStore, saveStore, appendLibrary, addAlbums, addToLibrary, resolveAlbumId, watchStore} from './store.js';
@@ -67,16 +68,21 @@ async function start() {
   let searchScope;
   function render(){
     const scope=library?null:state.active;
-    if(searchScope!==scope){$('find-panel').hidden=true;$('find-toggle').setAttribute('aria-expanded','false');$('find-term').value='';searchScope=scope;}
-    $('find-toggle').hidden=library;
-    const c=collection(), ids=list();
+    if(searchScope!==scope){$('find-close').hidden=true;$('find-term').value='';searchScope=scope;}
+    $('find-panel').hidden=library;
+    const c=collection(), active=state.reflections?.find(s=>s.cid===c.id&&s.status==='active');
+    const preview=!library&&active&&JSON.stringify(active.baseline)===JSON.stringify(order())&&$('order-view').value==='provisional';
+    $('order-view').hidden=library||!active;
+    $('order-view').onchange=render;
+    const ids=preview?proposed(active):list();
+    document.querySelector('a[href*="reflection.html"]').href='reflection.html?collection='+encodeURIComponent(c.id);
     document.querySelectorAll('a[href*="universe.html"]').forEach(link=>{link.href='./universe.html?collection='+encodeURIComponent(c.id);});
     for(const direction of ['undo','redo'])$(direction).disabled=library || !state.history?.[c.id]?.[direction]?.length;
     if(!ids.includes(selected))selected=ids[0];
     $('rank-nav').classList.toggle('current',!library);$('lib-nav').classList.toggle('current',library);
     $('title').textContent=library?'Album library':c.name;
     $('kind').textContent=library?'Imported records':c.sample?'Sample collection':c.year?c.year+' collection':'Custom collection';
-    $('count').textContent=ids.length+' '+(ids.length===1?'album':'albums');
+    $('count').textContent=(preview?'Reflection in progress · ':'')+ids.length+' '+(ids.length===1?'album':'albums');
     $('rank-label').textContent=library?'':'Rank';
     $('add').textContent=library?'Add to library':'+ Add albums';
     const groups=[...new Set(state.collections.map(c=>c.year||'Collections'))].sort().reverse();
@@ -86,7 +92,7 @@ async function start() {
     else $('rows').innerHTML=ids.map((id,i)=>{
       const a=state.albums[id];
       if(!matchesCollection(a,$('find-term').value))return '';
-      return '<div class="row '+(id===selected?'selected':'')+'" data-id="'+esc(id)+'" draggable="'+!library+'"><span class="rank">'+(library?'':String(i+1).padStart(2,'0'))+'</span><button class="album" aria-label="View '+esc(a.title)+' details">'+art(a)+'<span><span class="name">'+esc(a.title)+'</span><span class="artist">'+esc(a.artist)+'</span></span></button><span class="date">'+esc(a.year)+'</span><span class="handle" aria-hidden="true">'+(library?'':'⠿')+'</span></div>';
+      return '<div class="row '+(id===selected?'selected':'')+'" data-id="'+esc(id)+'" draggable="'+(!library&&!preview)+'"><span class="rank">'+(library?'':String(i+1).padStart(2,'0'))+'</span><button class="album" aria-label="View '+esc(a.title)+' details">'+art(a)+'<span><span class="name">'+esc(a.title)+'</span><span class="artist">'+esc(a.artist)+'</span></span></button><span class="date">'+esc(a.year)+'</span><span class="handle" aria-hidden="true">'+(library?'':'⠿')+'</span></div>';
     }).join('') || '<p class="empty">'+(library?'Find an album, add one manually, or import your Spotify library.':$('find-term').value?'No matching albums.':'Add your first album to start ranking.')+'</p>';
     renderPanel();
   }
@@ -160,7 +166,7 @@ async function start() {
   $('close-manage').onclick=()=>{$('manage').hidden=true;};
   $('delete-list').onclick=()=>{$('confirm-delete').hidden=false;};
   $('delete-now').onclick=async()=>{if(await commit(d=>{
-    d.collections=d.collections.filter(c=>c.id!==editing);delete d.orders[editing];delete d.spatial[editing];
+    if(d.reflections)d.reflections=d.reflections.filter(s=>s.cid!==editing);d.collections=d.collections.filter(c=>c.id!==editing);delete d.orders[editing];delete d.spatial[editing];
     if(!d.collections.length){const id=crypto.randomUUID();d.collections.push({id,userId:d.user.id,name:'My collection',year:null});d.orders[id]=[];}
     if(d.active===editing)d.active=d.collections[0].id;
   }))$('manage').hidden=true;};

@@ -4,16 +4,8 @@ export function matchesCollection(album, query) {
 }
 
 export function collectionSearch(refresh) {
-  const button=document.getElementById('find-toggle'), panel=document.getElementById('find-panel');
-  const input=document.getElementById('find-term');
-  function toggle(open) {
-    panel.hidden=!open;
-    button.setAttribute('aria-expanded',String(open));
-    if(open) input.focus();
-    else {input.value='';refresh();button.focus();}
-  }
-  button.onclick=()=>toggle(panel.hidden);
-  document.getElementById('find-close').onclick=()=>toggle(false);
-  panel.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();toggle(false);}};
-  input.oninput=refresh;
+  const input=document.getElementById('find-term'), clear=document.getElementById('find-close');
+  input.oninput=()=>{clear.hidden=!input.value;refresh();};
+  clear.onclick=()=>{input.value='';input.oninput();input.focus();};
+  input.onkeydown=e=>{if(e.key==='Escape')clear.click();};
 }

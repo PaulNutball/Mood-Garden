@@ -6,9 +6,16 @@ export function seedBracket(s,albums){
   if(s.method==='Random'){
     let seed=Math.floor(s.seed*100000);
     for(let i=ids.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[ids[i],ids[j]]=[ids[j],ids[i]];}
+  }else if(s.method==='Nearby Rankings'||s.method==='Mixed'){
+    let seed=Math.floor(s.seed*100000);
+    function random(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);}
+    for(let start=0;start<ids.length;start+=6){
+      for(let i=Math.min(start+5,ids.length-1);i>start;i--){const j=start+random(i-start+1);[ids[i],ids[j]]=[ids[j],ids[i]];}
+    }
+    if(s.method==='Mixed')for(let i=1;i<ids.length;i+=6){const j=random(ids.length);[ids[i],ids[j]]=[ids[j],ids[i]];}
   }else if(s.method==='Musical similarity'){
     ids.sort((a,b)=>String(albums[a].genres?.[0]||'').localeCompare(String(albums[b].genres?.[0]||''))||albums[a].artist.localeCompare(albums[b].artist));
-  }else if(s.method==='Adaptive'){
+  }else if(s.method==='Adaptive'||s.method==='Current Ranking'){
     const half=Math.ceil(ids.length/2),tail=ids.splice(half).reverse();
     return ids.flatMap((id,i)=>tail[i]?[id,tail[i]]:[id]);
   }
@@ -44,7 +51,7 @@ export function bracket(s){
   }
   return {games,final};
 }
-export function evidence(s, historical=false){
+export function evidence(s, historical=false, placement=null){
   const stats=new Map(s.ids.map(id=>[id,{p:[0,0],r:[0,0],x:[0,0],stages:[0,0],opponents:[],decisiveOpponents:[],same:0,skip:0}]));
   const seen=new Map(),count=new Map(),score=new Map(),raw=new Map();
   for(const e of s.events){
@@ -64,7 +71,7 @@ export function evidence(s, historical=false){
   if(!historical){
     const graph=preferenceGraph(s.ids,s.events);
     if(s.version>=4 || s.status==='active'){
-      const model=fitPlacement(s),pos=new Map(model.order.map((id,i)=>[id,i]));
+      const model=placement||fitPlacement(s),pos=new Map(model.order.map((id,i)=>[id,i]));
       const disagreements=s.events.filter(e=>['left','right'].includes(e.choice)&&(pos.get(e.pair[0])<pos.get(e.pair[1]))!==(e.choice==='left'));
       return {stats,seen,count,graph,...model,disagreements,...tree};
     }

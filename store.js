@@ -76,7 +76,8 @@ export function validateArchive(state) {
       if(s.version>=2)check(s.engine===s.version&&knownAlbums(s.seeding)&&s.seeding.length===s.ids.length&&s.seeding.every(id=>s.ids.includes(id)),'Invalid bracket seeding.');
       sessionIds.add(s.id);
       const ids=new Set(s.ids),base=new Set(s.baseline),pair=p=>Array.isArray(p)&&p.length===2&&p[0]!==p[1]&&p.every(id=>ids.has(id));
-      check(s.ids.every(id=>base.has(id))&&pair(s.pair)&&Number.isFinite(s.seed)&&typeof s.date==='string'&&['active','accepted','discarded'].includes(s.status)&&['Minimal','Bracket','Organic Universe'].includes(s.mode)&&(s.depth===undefined||['Quick','Deep','Open'].includes(s.depth))&&['Adaptive','Random','Existing ranking','Musical similarity'].includes(s.method),'Invalid Reflection settings.');
+      check(s.ids.every(id=>base.has(id))&&pair(s.pair)&&Number.isFinite(s.seed)&&typeof s.date==='string'&&['active','accepted','discarded','finished','restored'].includes(s.status)&&['Minimal','Bracket','Organic Universe'].includes(s.mode)&&(s.depth===undefined||['Quick','Deep','Open'].includes(s.depth))&&['Adaptive','Random','Existing ranking','Musical similarity','Current Ranking','Nearby Rankings','Mixed'].includes(s.method),'Invalid Reflection settings.');
+      check(!s.lastApplied||knownAlbums(s.lastApplied)&&s.lastApplied.length===base.size&&s.lastApplied.every(id=>base.has(id)),'Invalid saved session ranking.');
       check(!s.adjustments||Array.isArray(s.adjustments)&&s.adjustments.every(arr=>knownAlbums(arr)&&arr.length===ids.size&&arr.every(id=>ids.has(id))),'Invalid adjustment history.');
       check(!s.refined||knownAlbums(s.refined)&&s.refined.length===ids.size&&s.refined.every(id=>ids.has(id)),'Invalid emerging order.');
       check(Array.isArray(s.events)&&s.events.every(e=>isRecord(e)&&pair(e.pair)&&['left','right','same','skip'].includes(e.choice)&&typeof e.note==='string'&&(s.version===1||e.slot==null||typeof e.slot==='string'&&/^(Primary path|Rediscovery path|Final reflection)-[1-9]\d*-\d+$/.test(e.slot))),'Invalid pairing history.');
@@ -126,20 +127,57 @@ async function transaction(mode, action) {
   });
 }
 
-export async function readStore() {
-  const saved = await transaction('readonly', data => data);
-  if (saved?.version===3) return saved;
-  return transaction('readwrite', (current, records) => {
-    if (current) {
-      const updated=upgrade(current);
-      records.put(updated,archiveKey);
-      return updated;
+function partitionSessions(state,records){
+  const active=[];
+  state.reflectionIndex??=[];
+  for(const s of state.reflections||[]){
+    if(s.status==='active'){active.push(s);continue;}
+    records.put(s,'reflection:'+s.id);
+    state.reflectionIndex.push({id:s.id,cid:s.cid,date:s.date,status:s.status,count:s.events.length});
+  }
+  state.reflections=active;
+}
+export async function archivedReflection(id){
+  const db=await database();
+  return new Promise((resolve,reject)=>{const q=db.transaction(storeName).objectStore(storeName).get('reflection:'+id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+}
+export async function backupStore(){
+  await readStore();
+  return transaction('readonly',(state,records)=>{
+    for(const item of state.reflectionIndex||[]){
+      const q=records.get('reflection:'+item.id);q.onsuccess=()=>{if(q.result)state.reflections.push(q.result);};
     }
-    const legacy = localStorage.getItem(legacyKey);
-    const archive = legacy === null ? initial() : {...validateArchive(JSON.parse(legacy)), version:2, revision:0};
-    const updated=upgrade(archive);
-    records.add(updated, archiveKey);
-    return updated;
+    delete state.reflectionIndex;return state;
+  });
+}
+const journalPrefix='mood-garden.pending-reflection.';
+export async function persistDecision(entry){
+  const key=journalPrefix+entry.id;
+  localStorage.setItem(key,JSON.stringify(entry));
+  const result=await recoverEntry(key,entry);
+  if(!result.applied)throw Error('The session or collection changed. Your newer ranking was preserved.');
+  emit(result.state);if(typeof BroadcastChannel==='function')getChannel().postMessage(result.state.revision);
+  return result.state;
+}
+async function recoverEntry(key,entry){
+  const {applyDecision}=await import('./live-reflection.js');
+  const result=await transaction('readwrite',(state,records)=>{
+    const applied=applyDecision(state,entry);
+    if(applied){const cid=state.reflections.find(s=>s.id===entry.session).cid;if(state.history?.[cid])state.history[cid].redo=[];state.revision++;validateArchive(state);records.put(state,archiveKey);}
+    return {applied:applied||state.reflections?.some(s=>s.lastDecision===entry.id),state};
+  });
+  localStorage.removeItem(key);return result;
+}
+export async function readStore(){
+  for(const key of Object.keys(localStorage).filter(k=>k.startsWith(journalPrefix))){
+    const raw=localStorage.getItem(key);if(raw)await recoverEntry(key,JSON.parse(raw));
+  }
+  const saved=await transaction('readonly',data=>data);
+  if(saved?.version===3&&saved.reflectionIndex)return saved;
+  return transaction('readwrite',(current,records)=>{
+    const legacy=localStorage.getItem(legacyKey);
+    const updated=upgrade(current||(legacy===null?initial():{...validateArchive(JSON.parse(legacy)),version:2,revision:0}));
+    partitionSessions(updated,records);records.put(updated,archiveKey);return updated;
   });
 }
 
@@ -191,16 +229,20 @@ export async function saveStore(state,options={}) {
         h[undo?'redo':'undo'].push(old);
         next.orders[cid]=prior.ids;
         next.spatial[cid]=prior.points;
-      } else if(JSON.stringify(old)!==JSON.stringify(snapshot(next,cid))){
+      } else if(!options.live&&JSON.stringify(old)!==JSON.stringify(snapshot(next,cid))){
         const h=history[cid] ??= {undo:[],redo:[]};
         h.undo.push(old);
         if(h.undo.length>32)h.undo.shift();
         h.redo=[];
       }
     }
+    next.reflectionIndex=(options.replace?[]:next.reflectionIndex||[]).filter(r=>Object.hasOwn(next.orders,r.cid));
+    const keep=new Set(next.reflectionIndex.map(r=>r.id));
+    for(const item of current.reflectionIndex||[])if(!keep.has(item.id))records.delete('reflection:'+item.id);
     next.history=history;
     next.revision=current.revision+1;
     validateArchive(next);
+    partitionSessions(next,records);
     records.put(next, archiveKey);
     return next;
   });

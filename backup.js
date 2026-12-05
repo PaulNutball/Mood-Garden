@@ -1,4 +1,4 @@
-import {readStore,saveStore} from './store.js';
+import {readStore,saveStore,backupStore} from './store.js';
 import {makeBackup,unpack,mergeArchive,cleanExtras} from './portability.js';
 
 const el=id=>document.getElementById(id), field=el('backup-file'), status=el('backup-status'), actions=el('restore-actions');
@@ -11,7 +11,7 @@ function reset(){sequence++;staged=null;actions.hidden=true;field.value='';}
 
 async function download(single){
   try{
-    const state=await readStore(),c=state.collections.find(c=>c.id===state.active);
+    const state=await backupStore(),c=state.collections.find(c=>c.id===state.active);
     const file=makeBackup(state,single?c.id:null,single?{}:extras());
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));

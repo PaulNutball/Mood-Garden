@@ -81,7 +81,7 @@ async function start() {
     const scope=library?null:state.active;
     if(searchScope!==scope){clearSelection();$('find-close').hidden=true;$('find-term').value='';searchScope=scope;}
     $('find-panel').hidden=library;
-    const c=collection(), active=state.reflections?.find(s=>s.cid===c.id&&s.status==='active');
+    const c=collection(), active=state.reflections?.find(s=>s.cid===c.id&&s.status==='active'&&!s.live);
     const preview=!library&&active&&JSON.stringify(active.baseline)===JSON.stringify(order())&&$('order-view').value==='provisional';
     $('order-view').hidden=library||!active;
     $('order-view').onchange=render;

@@ -1,5 +1,10 @@
 # Mood Garden releases
 
+## 0.1.9
+Reflection opens at setup. New sessions use the current collection ranking as their fixed baseline. Each decisive response saves the ranking and vertical Universe order together with the comparison. Nearby Rankings and Mixed add fresh seeding options. Start fresh preserves the saved ranking. Restoring the pre-session ranking requires confirmation. Resume explicitly continues a compatible session.
+
+Previous Reflections lists summaries on demand and loads individual histories for review, export or deletion. Older backups remain importable. Calculation results are reused across presentation changes and review. The placement formula is unchanged.
+
 ## 0.1.8
 Reflection estimates placement from regularized Bradley–Terry strengths. Each decisive event contributes once, including repeated comparisons. Brackets schedule comparisons. The graph identifies cycles and placement disagreements for follow-up. Established and previously accepted rankings use a Gaussian prior centered on their rank; recognizable append-only imports use a neutral prior. Ambiguous collection histories default to established. Same-Same, skips and byes supply no decisive observations.
 

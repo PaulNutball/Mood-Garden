@@ -28,14 +28,17 @@ export function bracket(s){
   let primary=[...s.seeding],secondary=[],round=0;
   // Spread empty slots over first-round pairs.
   for(let i=0;i<size-s.seeding.length;i++)primary.splice(2*i+1,0,null);
-  function fixture(path,stage,a,b){
+  function fixture(path,stage,left,right){
+    const input=value=>value&&typeof value==='object'?value.id:value;
+    const a=input(left),b=input(right);
     const slot=path+'-'+stage+'-'+games.length, pair=[a,b],event=results.get(slot);
-    const game={slot,path,stage,pair,event,deferred:deferred.has(slot)};
+    const game={slot,path,stage,pair,parents:[left?.slot,right?.slot],event,deferred:deferred.has(slot)};
     games.push(game);
-    if(a===undefined||b===undefined)return [undefined,undefined];
-    if(a===null||b===null){game.bye=true;return [a??b,null];}
-    if(!event)return [undefined,undefined];
-    const first=event.pair[event.choice==='left'?0:1];return [first,first===a?b:a];
+    const outputs=(x,y)=>[{id:x,slot},{id:y,slot}];
+    if(a===undefined||b===undefined)return outputs(undefined,undefined);
+    if(a===null||b===null){game.bye=true;return outputs(a??b,null);}
+    if(!event)return outputs(undefined,undefined);
+    const first=event.pair[event.choice==='left'?0:1];return outputs(first,first===a?b:a);
   }
   function reduce(path,stage,entries){const yes=[],no=[];for(let i=0;i<entries.length;i+=2){const [a,b]=fixture(path,stage,entries[i],entries[i+1]);yes.push(a);no.push(b);}return [yes,no];}
   while(primary.length>1){
@@ -45,9 +48,9 @@ export function bracket(s){
     if(primary.length>1)secondary=reduce('Rediscovery path',2*round-1,secondary)[0];
   }
   const [first,second]=fixture('Final reflection',1,primary[0],secondary[0]);
-  let final=first?[first,second]:null;
-  if(first&&first===secondary[0]){
-    const [a,b]=fixture('Final reflection',2,primary[0],secondary[0]);final=a?[a,b]:null;
+  let final=first.id?[first.id,second.id]:null;
+  if(first.id&&first.id===secondary[0].id){
+    const [a,b]=fixture('Final reflection',2,second,first);final=a.id?[a.id,b.id]:null;
   }
   return {games,final};
 }

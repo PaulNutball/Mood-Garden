@@ -1,5 +1,8 @@
 # Mood Garden releases
 
+## 0.1.10
+Rankings, Universe and Reflection share the compact Universe navigation. Rankings opens directly on the selected collection. Universe selection actions sit beside Select all. Reflection can display the saved spatial arrangement or a connected bracket behind its shared comparison controls. Inspect either background, choose an eligible bracket fixture, and switch between automatic and manual progression. Release archives are generated from clean tagged source with scripts/archive-release.py.
+
 ## 0.1.9
 Reflection opens at setup. New sessions use the current collection ranking as their fixed baseline. Each decisive response saves the ranking and vertical Universe order together with the comparison. Nearby Rankings and Mixed add fresh seeding options. Start fresh preserves the saved ranking. Restoring the pre-session ranking requires confirmation. Resume explicitly continues a compatible session.
 

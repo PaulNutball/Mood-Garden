@@ -256,6 +256,7 @@ function updateSelection(){
   for(const {button,field,node} of buttons.values())
     button.setAttribute('aria-pressed',String(field===current && selection.has(node.id)));
   el('selection-tools').hidden=!selection.size;
+  if(!selection.size)el('edit-selection').setAttribute('aria-expanded','false');
   el('selected-count').textContent=selection.size+' selected';
   for(const direction of ['undo','redo'])el(direction).disabled=!archive.history?.[current.collection.id]?.[direction]?.length;
   showDetails(selected);
@@ -499,3 +500,6 @@ try {
   el('error').hidden=false;
   el('error').textContent='Your archive could not be opened. Reload this page or open Rankings to check local storage.';
 }
+
+el('edit-selection').onclick=()=>{const b=el('edit-selection');b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')el('edit-selection').setAttribute('aria-expanded','false');});

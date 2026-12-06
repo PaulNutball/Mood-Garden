@@ -15,3 +15,5 @@
 @media(max-width:850px){.editor-bar .tool-group:has(#find-term){grid-column:1/3}.editor-bar #select-all{grid-row:3}.editor-bar #add-record{grid-row:3}}
 
 #bulk{padding:5px 0}#bulk button{background:transparent;color:#ccc1d0;border:1px solid #47404a;border-radius:4px;padding:3px 7px}.row.selected{box-shadow:inset 2px 0 #b99cc6}
+.workspace{margin-top:0;padding-top:8px}.rankhead{margin:0}.rankhead #title{font:400 clamp(21px,2vw,29px)/1.2 Georgia,serif;margin:0}.ranking .summary{margin-block:5px}.ranking #kind{margin:0}.ranking #bulk{padding:2px 0}.ranking{padding-top:10px}
+@media(min-width:1200px){.ranking{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:12px}.ranking>*{grid-column:1/-1}.ranking .rankhead{grid-column:1}.ranking .summary{grid-column:2;justify-content:flex-end}.rankhead{gap:12px}}

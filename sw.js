@@ -8,7 +8,7 @@ const shellPrefix = cachePrefix + 'shell:';
 const shellName = shellPrefix + RELEASE;
 const artworkName = cachePrefix + 'artwork';
 const shellFiles = [
-  'reflection.html','reflection.css','reflection.js','live-reflection.js','reflection-engine.js','bracket.js','placement.js','results.js','preference-graph.js','index.html', 'rankings.css', 'workspace.js', 'store.js', 'demo.js', 'metadata.js',
+  'shell.css','reflection-scene.js','reflection.html','reflection.css','reflection.js','live-reflection.js','reflection-engine.js','bracket.js','placement.js','results.js','preference-graph.js','index.html', 'rankings.css', 'workspace.js', 'store.js', 'demo.js', 'metadata.js',
   'version.js', 'collection-search.js', 'portability.js', 'backup.js', 'library-browser.js', 'universe.html', 'universe.css', 'universe.js', 'universe-layout.js', 'universe-sources.js',
   'cosmos.html', 'manifest.webmanifest', 'register.js', 'assets/icon-192.png', 'assets/icon-512.png',
   ...['copper-hour', 'blue-static', 'velvet-receiver', 'moss-index', 'glass-tide',

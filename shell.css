@@ -1,0 +1,6 @@
+header.mast{box-sizing:border-box;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;flex:none;height:45px;padding:0 clamp(17px,3.8vw,72px);gap:clamp(24px,5vw,84px);background:#111115;color:#f1edf4;border-bottom:1px solid #37333d;font:16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.mast a{text-decoration:none;color:inherit}.mast .brand{display:flex;align-items:center;gap:10px;font:25px Georgia,serif;letter-spacing:-1.3px;white-space:nowrap}.mast .brand span{font:40px Georgia,serif;color:#d0bde9}
+.mast nav{display:flex;flex-wrap:nowrap;align-items:stretch;gap:23px;height:100%;margin:0}.mast nav a{display:grid;align-content:center;padding:0;border-radius:0;border-bottom:2px solid transparent;color:#bbb5c4;font-size:14px}.mast nav a[aria-current]{color:#f2e5ff;border-color:#b9a3d3}
+.mast #connect{margin-left:auto}.mast :focus-visible{outline:2px solid #e4cef9;outline-offset:-2px}
+@media(max-width:700px){header.mast{padding:0 10px;gap:12px}.mast .brand{font-size:20px;gap:4px}.mast .brand span{font-size:27px}.mast nav{gap:10px}.mast nav a{font-size:13px}.mast #connect span:last-child{display:none}}
+@media(max-width:420px){.mast .brand{font-size:16px}.mast .brand span{font-size:20px}.mast nav{gap:7px}header.mast{padding:0 5px;gap:6px}.mast #connect{padding:2px}}

@@ -44,3 +44,11 @@ When changing a cached page, script, style or image, update the release number i
 ## Release numbers
 
 The numbered public alpha begins at 0.1.3. Use major.minor.patch numbers. Increment patch for fixes and refinements, minor for a new feature release, and major for a breaking release. Before publishing, update the single release number in `version.js` and add a concise entry to `CHANGELOG.md`, then tag the tested commit as vMAJOR.MINOR.PATCH.
+
+## Preserve each release
+
+Before editing, compare local working files with the clean, tagged checkout. Preserve any differences separately as a development snapshot. In that Git checkout run:
+
+    python3 scripts/archive-release.py --dest "/path/outside/the/website/Version Archive" --tests "Verified checks" --issues "Known limitations"
+
+The default destination is Version Archive beside the Git checkout. The script verifies committed source bytes, requires the matching tag, and refuses to overwrite a release. After testing, update version.js and CHANGELOG.md, commit, tag, deploy, verify the live files, and run the archive command again. Keep JSON collection backups separately from source archives.

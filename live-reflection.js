@@ -25,6 +25,8 @@ export function applyDecision(d,entry){
   const s=d.reflections?.find(x=>x.id===entry.session&&x.status==='active');
   if(!s||s.lastDecision===entry.id)return false;
   if(!matchesSaved(d,s)||s.events.length!==entry.length||s.pair.some((id,i)=>id!==entry.pair[i])||s.slot!==entry.slot)return false;
+  if(entry.slot){const g=modelFor(s).games.find(g=>g.slot===entry.slot);if(!g||g.event||!g.pair.every(id=>entry.pair.includes(id)))return false;}
+  delete s.recommendedSlot;
   const previousKey=s.id+':'+(s.calculationId||s.events.length);
   s.events.push({pair:entry.pair,choice:entry.choice,note:entry.note,slot:entry.slot});
   s.calculationId=entry.id;

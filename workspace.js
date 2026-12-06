@@ -86,7 +86,7 @@ async function start() {
     $('order-view').hidden=library||!active;
     $('order-view').onchange=render;
     const ids=preview?proposed(active):list();
-    document.querySelector('a[href*="reflection.html"]').href='reflection.html?collection='+encodeURIComponent(c.id);
+    document.querySelectorAll('a[href*="reflection.html"]').forEach(link=>link.href='reflection.html?collection='+encodeURIComponent(c.id));
     document.querySelectorAll('a[href*="universe.html"]').forEach(link=>{link.href='./universe.html?collection='+encodeURIComponent(c.id);});
     for(const direction of ['undo','redo'])$(direction).disabled=library || !state.history?.[c.id]?.[direction]?.length;
     if(!ids.includes(selected))selected=ids[0];

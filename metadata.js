@@ -17,6 +17,7 @@ async function musicBrainz(query, offset) {
     id:'musicbrainz:' + g.id, title:g.title,
     artist:(g['artist-credit'] || []).map(c => (c.name || c.artist?.name || '') + (c.joinphrase || '')).join('') || 'Unknown artist',
     genres:(g.genres||[]).map(tag=>tag.name).filter(Boolean),
+    releaseDate:g['first-release-date'] || '',
     year:g['first-release-date']?.slice(0,4) || '',
     image:'https://coverartarchive.org/release-group/' + g.id + '/front-250'
   }));

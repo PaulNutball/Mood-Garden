@@ -16,4 +16,14 @@
 
 #bulk{padding:5px 0}#bulk button{background:transparent;color:#ccc1d0;border:1px solid #47404a;border-radius:4px;padding:3px 7px}.row.selected{box-shadow:inset 2px 0 #b99cc6}
 .workspace{margin-top:0;padding-top:8px}.rankhead{margin:0}.rankhead #title{font:400 clamp(21px,2vw,29px)/1.2 Georgia,serif;margin:0}.ranking .summary{margin-block:5px}.ranking #kind{margin:0}.ranking #bulk{padding:2px 0}.ranking{padding-top:10px}
-@media(min-width:1200px){.ranking{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:12px}.ranking>*{grid-column:1/-1}.ranking .rankhead{grid-column:1}.ranking .summary{grid-column:2;justify-content:flex-end}.rankhead{gap:12px}}
+
+.rankhead #title{font-size:clamp(30px,3vw,44px);letter-spacing:-.035em}
+.rank-tools,.rank-search,.library-tools,.library-sort{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rank-tools{margin:12px 0}.rank-search{margin-left:auto;justify-content:flex-end}
+.rank-tools button,.library-tools :is(select,button,summary),#rows .batch button,#rows .paging button{font:inherit;font-size:13px;color:#e4dfea;background:#252329;border:1px solid #47404a;border-radius:4px;padding:5px 9px}
+.rank-search #find-panel{width:clamp(8rem,13vw,16rem);flex:auto}
+.library-tools{margin:12px 0;align-items:baseline}.library-tools summary{cursor:pointer}
+.library-tools .filter-fields{flex-basis:100%}.filter-fields label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+#rows .records{max-height:none;overflow:visible}.library-line{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:5px 4px}
+.library-line:hover,.library-line:has(:checked){background:#252229}.library-record{flex:1;min-width:0}.library-record img,.library-record .thumb{width:40px;height:40px;flex:none}.library-record .name,.library-record .artist{display:block}.library-record .date{margin-left:auto}.library-line>button{color:#c9bdd5;font-size:12px}
+#rows .totals{font-size:13px;color:var(--muted)}.paging{margin-block:12px}

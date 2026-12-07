@@ -7,7 +7,7 @@ const cleanAlbum = a => ({
   id: 'spotify:' + a.id, title: a.name, artist: a.artists.map(a => a.name).join(', '),
   preview: a.preview_url || a.tracks?.items?.find(track=>track.preview_url)?.preview_url || '',
   genres: Array.isArray(a.genres) ? a.genres : [],
-  year: a.release_date?.slice(0, 4) || '', image: a.images?.[0]?.url || ''
+  releaseDate: a.release_date?.slice(0, {year:4,month:7,day:10}[a.release_date_precision] || 10) || '', year: a.release_date?.slice(0, 4) || '', image: a.images?.[0]?.url || ''
 });
 
 export default async function handler(req, res) {

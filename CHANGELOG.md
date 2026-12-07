@@ -1,5 +1,10 @@
 # Mood Garden releases
 
+## 0.1.11
+Album Library uses full-height rows with artwork, membership, and details together. Filter and Sort work together. Library order remains the default. Title, artist, release year, release date, and date added support both directions. Unknown dates stay last. Year-only and month-only dates keep their precision. Matching keys use album title, artist, then identifier to resolve ties. Sort preferences are stored on the device.
+
+Rankings gives the collection name its own heading and groups Select all with Add albums. Reflection shares one control sidebar across all three presentations. Minimal places the comparison in the main workspace. Bracket and Organic Universe keep it in the sidebar. The bracket opens on the active fixture and offers explicit focus and fit controls. Manual advance retains the recorded comparison until another is chosen.
+
 ## 0.1.10
 Rankings, Universe and Reflection share the compact Universe navigation. Rankings opens directly on the selected collection. Universe selection actions sit beside Select all. Reflection can display the saved spatial arrangement or a connected bracket behind its shared comparison controls. Inspect either background, choose an eligible bracket fixture, and switch between automatic and manual progression. Release archives are generated from clean tagged source with scripts/archive-release.py.
 

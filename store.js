@@ -307,6 +307,7 @@ function ingest(state, albums, collectionId) {
     } else {
       if (id !== album.id) existing.aliases = [...new Set([...(existing.aliases || []),album.id])];
       if (!existing.image && album.image) existing.image = album.image;
+      if (album.releaseDate && (!existing.releaseDate || album.releaseDate.startsWith(existing.releaseDate))) existing.releaseDate = album.releaseDate;
       if (!existing.year && album.year) existing.year = album.year;
     }
     if(!library.has(id)&&!existing.addedAt)existing.addedAt=new Date().toISOString();

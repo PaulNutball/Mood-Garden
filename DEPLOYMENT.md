@@ -52,3 +52,5 @@ Before editing, compare local working files with the clean, tagged checkout. Pre
     python3 scripts/archive-release.py --dest "/path/outside/the/website/Version Archive" --tests "Verified checks" --issues "Known limitations"
 
 The default destination is Version Archive beside the Git checkout. The script verifies committed source bytes, requires the matching tag, and refuses to overwrite a release. After testing, update version.js and CHANGELOG.md, commit, tag, deploy, verify the live files, and run the archive command again. Keep JSON collection backups separately from source archives.
+
+Library sort and direction are preferences for the current browser and site. A collection backup retains available release dates at their original precision. Older records continue to sort by their known year. Closing older site tabs allows the updated offline shell to activate.

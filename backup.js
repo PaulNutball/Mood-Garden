@@ -9,19 +9,19 @@ function extras(){
 let staged,sequence=0;
 function reset(){sequence++;staged=null;actions.hidden=true;field.value='';}
 
-async function download(single){
+async function download(){
   try{
-    const state=await backupStore(),c=state.collections.find(c=>c.id===state.active);
-    const file=makeBackup(state,single?c.id:null,single?{}:extras());
+    const state=await backupStore();
+    const file=makeBackup(state,null,extras());
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
-    link.download='mood-garden-'+(single?(c.year||c.name.replace(/[^\p{L}\d-]+/gu,'-'))+'-albums':'backup-'+new Date().toISOString().slice(0,10))+'.json';
+    link.download='mood-garden-backup-'+new Date().toISOString().slice(0,10)+'.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-    status.textContent=single?'Collection exported.':'Archive exported.';
+    status.textContent='Archive exported.';
   }catch(error){status.textContent='Export failed. '+error.message;}
 }
-el('export-backup').onclick=()=>download(false);
-el('export-collection').onclick=()=>download(true);
+el('export-backup').onclick=download;
+
 field.onchange=async()=>{
   const seq=++sequence;staged=null;actions.hidden=true;
   const file=field.files[0];if(!file)return;

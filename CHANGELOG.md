@@ -1,5 +1,12 @@
 # Mood Garden releases
 
+## 0.1.13
+Rankings can duplicate a collection with its exact Universe arrangement, append selected albums to another collection with undo, or create a collection with a fresh layout from a selection. Collections share library albums and keep independent rankings and positions.
+
+Export a whole collection or selection as ranked album CSV, countdown or ranked text, playlist track CSV, or portable Mood Garden JSON. Original rank labels survive filtering and countdown. Individual collection imports preserve artwork references, positions and sizes, resolve stable album identities and create a separate collection. The existing complete backup remains available.
+
+Playlist preparation runs on demand. Confirm a MusicBrainz edition, reuse its cached track listing, or explicitly skip unresolved albums and download a partial playlist. The download includes guidance for Soundiiz and TuneMyMusic. Shared utilities expose ranked membership, album metadata, export snapshots and collection operations for future Statistics work.
+
 ## 0.1.12
 Reflection opens directly in its sidebar with an empty workspace. Spatial presentations share larger, adaptive square covers. New decisions omit notes and retain compatibility with historical notes. Organic Universe emphasizes the current pair at 150% and offers horizontal collision cleanup with a separate undo. Bracket focus places the current fixture near the left edge while retaining user zoom.
 

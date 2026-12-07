@@ -1,5 +1,10 @@
 # Mood Garden releases
 
+## 0.1.12
+Reflection opens directly in its sidebar with an empty workspace. Spatial presentations share larger, adaptive square covers. New decisions omit notes and retain compatibility with historical notes. Organic Universe emphasizes the current pair at 150% and offers horizontal collision cleanup with a separate undo. Bracket focus places the current fixture near the left edge while retaining user zoom.
+
+Required fixtures now determine the session endpoint. Deferred fixtures can be reopened explicitly. Completing the final or reset final opens saved Reflection Results with the full collection ranking, actual event markers, final undo, and completed bracket inspection. Users can reopen archived completed results from Previous Reflections. Comparisons keep their recovery journal and transactional ranking update. Stable scene nodes stay mounted during progression. See tests/presentation-performance.md for timings.
+
 ## 0.1.11
 Album Library uses full-height rows with artwork, membership, and details together. Filter and Sort work together. Library order remains the default. Title, artist, release year, release date, and date added support both directions. Unknown dates stay last. Year-only and month-only dates keep their precision. Matching keys use album title, artist, then identifier to resolve ties. Sort preferences are stored on the device.
 

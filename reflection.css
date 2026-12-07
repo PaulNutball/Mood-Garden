@@ -27,3 +27,18 @@ main:has(#result-table){max-width:none;padding:18px clamp(12px,3vw,52px)}.result
 #session-sidebar .options{gap:5px}#session-sidebar .options button{font-size:13px}
 :focus-visible{outline:2px solid #d5bce8;outline-offset:2px}
 @media(max-width:660px){.active-session main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,42%) minmax(0,1fr)}.active-session #session-sidebar{border-right:0;border-bottom:1px solid #39363b;padding:10px 14px}#presentation .comparison{padding:14px}.comparison h2{font-size:24px}}
+#session-sidebar .scope input{width:auto}#session-sidebar input[type=number]{width:5rem}
+.active-session main:has(#result-table){padding:0}
+#presentation:has(.review-work){display:block;overflow:auto}.review-work{padding:18px clamp(12px,2vw,38px)}.review-work h2{margin:0 0 12px}
+#session-sidebar .session-progress{margin:5px 0}.session-bar,.session-bar .controls{margin:4px 0}
+#session-sidebar .comparison{padding-top:8px;margin:8px 0}#session-sidebar .comparison .cover{padding:3px;line-height:1.25}
+#session-sidebar .comparison .cover :is(img,.placeholder){width:min(100%,var(--art-size,max(112px,calc((100dvh - 480px)/2))));height:auto;aspect-ratio:1;object-fit:contain}
+.scene-record.paired{scale:1.5;z-index:1;outline:2px solid #e7d7f7}
+[data-choice].recording{outline:2px solid #d5bce8}
+#session-sidebar .controls select,#session-sidebar #filter{max-width:100%}
+#session-sidebar:has(.comparison) .session-bar{column-gap:5px;row-gap:4px}
+#session-sidebar:has(.comparison) .session-bar button{padding:3px 7px}
+#session-sidebar:has(.comparison) h1{margin-bottom:6px}
+#session-sidebar .comparison .options{margin:6px 0}
+#session-sidebar .comparison .options button{padding:4px 7px}
+#session-sidebar:has(.comparison) #archive{margin:7px 0}

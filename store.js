@@ -79,8 +79,9 @@ export function validateArchive(state) {
       check(s.ids.every(id=>base.has(id))&&pair(s.pair)&&Number.isFinite(s.seed)&&typeof s.date==='string'&&['active','accepted','discarded','finished','restored'].includes(s.status)&&['Minimal','Bracket','Organic Universe'].includes(s.mode)&&(s.depth===undefined||['Quick','Deep','Open'].includes(s.depth))&&['Adaptive','Random','Existing ranking','Musical similarity','Current Ranking','Nearby Rankings','Mixed'].includes(s.method),'Invalid Reflection settings.');
       check(!s.lastApplied||knownAlbums(s.lastApplied)&&s.lastApplied.length===base.size&&s.lastApplied.every(id=>base.has(id)),'Invalid saved session ranking.');
       check(!s.adjustments||Array.isArray(s.adjustments)&&s.adjustments.every(arr=>knownAlbums(arr)&&arr.length===ids.size&&arr.every(id=>ids.has(id))),'Invalid adjustment history.');
+      if(s.cleanupUndo!==undefined)check(Array.isArray(s.cleanupUndo)&&s.cleanupUndo.every(c=>isRecord(c)&&base.has(c.id)&&Number.isFinite(c.before)&&Number.isFinite(c.after)),'Invalid cleanup history.');
       check(!s.refined||knownAlbums(s.refined)&&s.refined.length===ids.size&&s.refined.every(id=>ids.has(id)),'Invalid emerging order.');
-      check(Array.isArray(s.events)&&s.events.every(e=>isRecord(e)&&pair(e.pair)&&['left','right','same','skip'].includes(e.choice)&&typeof e.note==='string'&&(s.version===1||e.slot==null||typeof e.slot==='string'&&/^(Primary path|Rediscovery path|Final reflection)-[1-9]\d*-\d+$/.test(e.slot))),'Invalid pairing history.');
+      check(Array.isArray(s.events)&&s.events.every(e=>isRecord(e)&&pair(e.pair)&&['left','right','same','skip'].includes(e.choice)&&(e.note===undefined||typeof e.note==='string')&&(s.version===1||e.slot==null||typeof e.slot==='string'&&/^(Primary path|Rediscovery path|Final reflection)-[1-9]\d*-\d+$/.test(e.slot))),'Invalid pairing history.');
       if(s.status==='active'){check(!active.has(s.cid),'Duplicate active Reflection.');active.add(s.cid);}
     }
   }
@@ -133,7 +134,7 @@ function partitionSessions(state,records){
   for(const s of state.reflections||[]){
     if(s.status==='active'){active.push(s);continue;}
     records.put(s,'reflection:'+s.id);
-    state.reflectionIndex.push({id:s.id,cid:s.cid,date:s.date,status:s.status,count:s.events.length});
+    state.reflectionIndex.push({id:s.id,cid:s.cid,date:s.date,status:s.status,completed:Boolean(s.completed),count:s.events.length});
   }
   state.reflections=active;
 }

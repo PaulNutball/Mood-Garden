@@ -153,3 +153,47 @@ export function organize(state,cid,selection,action) {
   });
   sortByHeight(state,cid);
 }
+
+// At fixed y each oriented square excludes one horizontal interval. Intersect
+// the projections on both squares' edge normals (the separating axis test).
+export function cleanOverlaps(points, ids) {
+  const boxes=ids.map(id=>{
+    const p=points[id], angle=(p.tilt||0)*Math.PI/180;
+    const u=[Math.cos(angle),Math.sin(angle)],v=[-u[1],u[0]];
+    return {id,x:p.x,y:p.y,half:p.size/2,u,v};
+  });
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+  function interval(a,b,gap){
+    let lo=-Infinity,hi=Infinity;
+    for(const axis of [a.u,a.v,b.u,b.v]){
+      const radius=a.half*(Math.abs(dot(axis,a.u))+Math.abs(dot(axis,a.v)))+
+        b.half*(Math.abs(dot(axis,b.u))+Math.abs(dot(axis,b.v)))+gap;
+      const offset=(a.y-b.y)*axis[1];
+      if(Math.abs(axis[0])<1e-9){if(Math.abs(offset)>=radius)return;continue;}
+      const l=b.x+(-radius-offset)/axis[0],r=b.x+(radius-offset)/axis[0];
+      lo=Math.max(lo,Math.min(l,r));hi=Math.min(hi,Math.max(l,r));
+      if(lo>=hi)return;
+    }
+    return [lo,hi];
+  }
+  const fixed=[],moving=[],changes=[];
+  // Keep the first noncolliding set anchored, including isolated covers.
+  for(const a of boxes){
+    if(fixed.some(b=>{const i=interval(a,b,0);return i&&i[0]<a.x&&a.x<i[1];}))moving.push(a);
+    else fixed.push(a);
+  }
+  for(const a of moving){
+    const spans=fixed.map(b=>interval(a,b,4)).filter(Boolean).sort((l,r)=>l[0]-r[0]);
+    let lo,hi;
+    for(const [l,r] of spans){
+      if(hi===undefined||l>hi){if(lo<a.x&&a.x<hi)break;lo=l;hi=r;}
+      else hi=Math.max(hi,r);
+    }
+    if(lo<a.x&&a.x<hi){
+      const before=a.x;a.x=a.x-lo<=hi-a.x?lo:hi;
+      points[a.id].x=a.x;changes.push({id:a.id,before,after:a.x});
+    }
+    fixed.push(a);
+  }
+  return changes;
+}

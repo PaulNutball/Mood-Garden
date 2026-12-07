@@ -1,5 +1,4 @@
 import {evidence} from './bracket.js';
-import {refinement} from './preference-graph.js';
 let cached;
 export function modelFor(s,reuseStrengths=false){
   const key=s.id+':'+(s.calculationId||s.events.length);
@@ -23,19 +22,25 @@ export function applyOrder(d,s,order){
 }
 export function applyDecision(d,entry){
   const s=d.reflections?.find(x=>x.id===entry.session&&x.status==='active');
-  if(!s||s.lastDecision===entry.id)return false;
+  if(!s||s.completed||s.settled||!entry.slot||s.lastDecision===entry.id)return false;
   if(!matchesSaved(d,s)||s.events.length!==entry.length||s.pair.some((id,i)=>id!==entry.pair[i])||s.slot!==entry.slot)return false;
   if(entry.slot){const g=modelFor(s).games.find(g=>g.slot===entry.slot);if(!g||g.event||!g.pair.every(id=>entry.pair.includes(id)))return false;}
   delete s.recommendedSlot;
   const previousKey=s.id+':'+(s.calculationId||s.events.length);
-  s.events.push({pair:entry.pair,choice:entry.choice,note:entry.note,slot:entry.slot});
+  s.events.push({pair:entry.pair,choice:entry.choice,...(entry.note?{note:entry.note}:{}),slot:entry.slot});
   s.calculationId=entry.id;
   const decisive=entry.choice==='left'||entry.choice==='right';
   if(decisive){delete s.adjustments;delete s.refined;}
   const model=modelFor(s,!decisive&&cached?.key===previousKey);
   if(decisive)applyOrder(d,s,slotOrder(s));
-  const ready=model.games.filter(g=>g.pair.every(Boolean)&&!g.event);
-  const next=ready.find(g=>!g.deferred)||refinement(s,model,ready);
-  s.settled=!next.pair;if(next.pair)s.pair=next.pair;s.slot=next.slot;s.lastDecision=entry.id;
+  advanceFixture(s,model);s.lastDecision=entry.id;
   return true;
+}
+
+export function advanceFixture(s,model=modelFor(s)){
+  const next=model.games.find(g=>!g.event&&!g.deferred&&g.pair.every(Boolean));
+  s.completed=Boolean(model.final);
+  s.settled=!next;
+  s.slot=next?.slot??null;
+  if(next)s.pair=[...next.pair];
 }

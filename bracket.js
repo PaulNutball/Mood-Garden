@@ -1,5 +1,5 @@
 import {fitPlacement} from './placement.js';
-import {preferenceGraph,constrainedOrder,refinement} from './preference-graph.js';
+import {preferenceGraph,constrainedOrder} from './preference-graph.js';
 // Fixtures refer to earlier fixture outputs. null means a bye, undefined means pending.
 export function seedBracket(s,albums){
   const ids=[...s.ids];
@@ -94,6 +94,6 @@ export function evidence(s, historical=false, placement=null){
   return {stats,score,seen,count,order,...tree};
 }
 export function schedule(s){
-  const ready=bracket(s).games.filter(g=>g.pair.every(Boolean)&&!g.event);
-  return ready.find(g=>!g.deferred)||refinement(s,evidence(s),ready);
+  const tree=bracket(s),ready=tree.games.filter(g=>g.pair.every(Boolean)&&!g.event);
+  return ready.find(g=>!g.deferred)||ready[0]||{slot:null,pair:null};
 }

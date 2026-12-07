@@ -25,3 +25,19 @@ One local desktop Chrome 158 run at 1440 × 900 with fictional collections and n
 | 500 | 37.5 | 21.6 | 15.4 | 83.4 | 49.1 |
 
 The first empty-profile setup took 306.7 ms, above the 200 ms target. Each size exercised bracket framing, fit, focus, manual matchup choice, zoom, undo, live ranking updates, Organic camera continuity, mode changes, archive access and return navigation.
+
+## Version 0.1.12 comparison pipeline
+
+Matched local headless Chrome runs, 1440 × 900, 97 fictional albums sharing eight local artwork assets, fifteen consecutive primary-path decisions in Bracket with automatic advance. Values are mean milliseconds. Timing wrappers were applied only to the profiling copy. The stages overlap. The store operation includes ranking and bracket processing. Scene update is part of rendering.
+
+| Measurement | 0.1.11 | 0.1.12 |
+|---|---:|---:|
+| Synchronous click handler | 0.13 | 0.21 |
+| Decision persistence including derived calculations | 10.02 | 5.67 |
+| Placement calculation | 0.14 | 0.27 |
+| Bracket progression calculation | 0.23 | 0.18 |
+| Scene update | 13.93 | 3.35 |
+| Session render | 16.97 | 4.88 |
+| Click to next comparison in the document | 27.21 | 10.75 |
+
+The old handler showed its saving indicator synchronously, and each render detached and reattached the whole scene. The new renderer keeps the active scene mounted and skips unchanged geometry writes. The indicator appears after 180 ms only if a save is still pending. The next pair still waits for the durable decision. Timing ends at the DOM update and excludes display refresh, delayed layout work, and remote artwork download. Differences in storage latency include run-to-run variation.

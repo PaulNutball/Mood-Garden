@@ -245,6 +245,7 @@ async function start() {
   if(requested && requested!==state.active && state.collections.some(c=>c.id===requested))
     await commit(draft=>{draft.active=requested;});
   render();
+  if(params.get('collection')!==state.active&&state.collections.some(c=>c.id===params.get('collection')))selectCollection(params.get('collection'));
   if(params.has('spotify')||params.has('error')){
     const status=params.get('spotify');notify(status==='connected'?'Spotify connected.':status==='configuration'?'Spotify credentials are missing on the server.':'Spotify connection was cancelled or expired.');
     history.replaceState({},'',location.pathname);

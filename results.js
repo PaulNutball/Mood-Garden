@@ -9,7 +9,7 @@ export function recordFor(e,id,i){
 export function resultsTable(root,{s,order,model,album,move,undo}){
   const bar=node('div');bar.className='controls';
   const compare=node('button','Compare original order'),reset=node('button','Undo adjustment');
-  reset.disabled=!s.adjustments?.length;reset.onclick=undo;bar.append(compare,reset);
+  reset.disabled=!s.adjustments?.length;reset.onclick=undo;bar.append(compare);if(move)bar.append(reset);
   const box=node('div');box.className='results-scroll';box.tabIndex=0;
   const table=node('table');table.className='results-table';box.append(table);root.append(bar,box);
   const head=table.createTHead().insertRow(),labels=['Rank','Cover','Album / artist','Original','Comparison history','Record','Movement','Placement'];
@@ -46,6 +46,7 @@ export function resultsTable(root,{s,order,model,album,move,undo}){
       if(eligible.has(id)){
         const inferred=s.ids.filter(other=>other!==id&&!model.graph.edges.get(id).has(other)&&model.graph.group.get(id)!==model.graph.group.get(other)&&model.graph.reaches(id,other));
         if(inferred.length)details.append(node('small','Inferred above · '+inferred.map(x=>album(x).title).join(', ')));
+        if(!move)return;
         const target=node('input');target.type='number';target.min=1;target.max=order.length;target.value=i+1;target.setAttribute('aria-label','Destination rank for '+a.title);
         for(const [label,offset] of [['Up',-1],['Down',1],['Move',0]]){
           const b=node('button',label);b.onclick=()=>move(id,offset?i+offset:Number(target.value)-1,offset);
@@ -54,7 +55,7 @@ export function resultsTable(root,{s,order,model,album,move,undo}){
       }
     };
     const orig=row.insertCell();orig.className='original-title';orig.hidden=true;orig.textContent=album(s.baseline[i]).title;
-    row.draggable=eligible.has(id);row.ondragstart=e=>{if(e.target.closest('button,input,details')){e.preventDefault();return;}dragged=id;e.dataTransfer.setData('text/plain',id);};
+    row.draggable=Boolean(move)&&eligible.has(id);row.ondragstart=e=>{if(e.target.closest('button,input,details')){e.preventDefault();return;}dragged=id;e.dataTransfer.setData('text/plain',id);};
     row.ondragover=e=>{if(dragged&&eligible.has(id))e.preventDefault();};
     row.ondrop=e=>{e.preventDefault();if(dragged&&eligible.has(id))move(dragged,i,0);dragged=null;};row.ondragend=()=>dragged=null;
   }

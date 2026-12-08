@@ -40,7 +40,7 @@ export function addSelection(state,source,target,selection){
 }
 export function exportSnapshot(state,cid,selection){
   const collection=pick(state.collections.find(c=>c.id===cid),['id','name','year']);
-  const rows=rankedAlbums(state,cid,selection).map(({id,rank,album})=>({id,rank,album:pick(album,albumFields),point:pick(state.spatial[cid][id],layoutFields)}));
+  const rows=rankedAlbums(state,cid,selection).map(({id,rank,album})=>({id,rank,album:pick(album,albumFields),releaseType:album.releaseType,trackCount:album.trackCount,point:pick(state.spatial[cid][id],layoutFields)}));
   return {collection,rows,selected:Boolean(selection)};
 }
 export function portableFile({collection,rows}){

@@ -102,6 +102,7 @@ async function start() {
     if($('collections').contains($('collection-menu'))){$('collections').after($('collection-menu'));$('collection-menu').hidden=true;}
     $('collections').innerHTML=groups.map(g=>(g==='Collections'?'':'<div class="group">'+esc(g)+'</div>')+state.collections.filter(c=>(c.year||'Collections')===g).map(c=>'<div class="collection-line"><button class="collection '+(!library&&c.id===state.active?'active':'')+'" data-collection="'+esc(c.id)+'">'+icon('disc')+esc(c.name)+'<small>'+state.orders[c.id].length+'</small></button><button aria-expanded="false" aria-controls="collection-menu" data-manage="'+esc(c.id)+'" aria-label="Edit '+esc(c.name)+'">⋯</button></div>').join('')).join('');
     document.querySelector('.labels').hidden=library;
+    $('rows').classList.toggle('ranking-list',!library);
     if(library)mountMain($('rows'),state,c.id,bulkAdd,id=>{selected=id;mode='details';renderPanel();openPanel();});
     else $('rows').innerHTML=ids.map((id,i)=>{
       const a=state.albums[id];
@@ -286,9 +287,56 @@ async function start() {
     else{marked.clear();marked.add(selected);anchor=selected;}
     mode='details';resetTools();render();openPanel();}};
   $('rows').ondragstart=e=>{const row=e.target.closest('.row');if(library||!row||marked.size>1){e.preventDefault();return;}dragId=row.dataset.id;e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move';};
-  $('rows').ondragover=e=>{if(!dragId)return;e.preventDefault();const row=e.target.closest('.row');$('rows').querySelector('.over')?.classList.remove('over');row?.classList.add('over');};
-  $('rows').ondrop=e=>{e.preventDefault();const target=e.target.closest('.row');if(dragId&&target)commit(draft=>placeAtRank(draft,draft.active,dragId,order().indexOf(target.dataset.id)+1));dragId=null;};
-  $('rows').ondragend=()=>{dragId=null;$('rows').querySelector('.over')?.classList.remove('over');};
+  const rows=$('rows');
+  let frame=0, pointer, previousTime=0, indicator;
+  function pointAt(row){
+    if(indicator===row)return;
+    indicator?.classList.remove('over','after');
+    indicator=row;
+    if(row){
+      row.classList.add('over');
+      row.classList.toggle('after',order().indexOf(dragId)<order().indexOf(row.dataset.id));
+    }
+  }
+  function edgeSpeed(){
+    const rect=rows.getBoundingClientRect(),top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
+    if(!pointer||pointer.x<rect.left||pointer.x>=rect.right||pointer.y<top||pointer.y>=bottom)return 0;
+    const zone=Math.min(72,(bottom-top)/2);
+    const edge=pointer.y-top<zone?-(1-(pointer.y-top)/zone):Math.max(0,1-(bottom-pointer.y)/zone);
+    return Math.sign(edge)*edge*edge*1200;
+  }
+  function stopScroll(){cancelAnimationFrame(frame);frame=0;previousTime=0;}
+  function refreshTarget(){
+    const row=document.elementFromPoint(pointer.x,pointer.y)?.closest('.row');
+    pointAt(rows.contains(row)?row:null);
+  }
+  function scrollFrame(now){
+    frame=0;
+    const speed=edgeSpeed(),before=rows.scrollTop;
+    if(!speed)return;
+    const step=speed*Math.max(1,Math.min(40,now-previousTime))/1000;
+    previousTime=now;
+    rows.scrollTop+=Math.sign(step)*Math.max(1,Math.abs(step));
+    refreshTarget();
+    if(before!==rows.scrollTop)frame=requestAnimationFrame(scrollFrame);
+  }
+  function clearDrag(){stopScroll();pointAt(null);pointer=null;dragId=null;}
+  rows.ondragover=e=>{
+    if(!dragId)return;
+    e.preventDefault();pointer={x:e.clientX,y:e.clientY};refreshTarget();
+    if(!edgeSpeed())stopScroll();
+    else if(!frame){previousTime=performance.now();frame=requestAnimationFrame(scrollFrame);}
+  };
+  rows.ondragleave=e=>{if(!rows.contains(e.relatedTarget)){stopScroll();pointer=null;pointAt(null);}};
+  rows.ondrop=e=>{
+    e.preventDefault();
+    const id=dragId,target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.row');
+    clearDrag();
+    if(id&&target&&rows.contains(target)&&target.dataset.id!==id)
+      commit(draft=>placeAtRank(draft,draft.active,id,order().indexOf(target.dataset.id)+1));
+  };
+  document.addEventListener('dragend',clearDrag,true);
+  window.addEventListener('blur',clearDrag);
   $('panel').onsubmit=async e=>{
     e.preventDefault();
     if(e.target.id==='move'){const p=Number($('position').value);if(await commit(draft=>placeAtRank(draft,draft.active,selected,p)))notify('Moved to position '+p+'.');}

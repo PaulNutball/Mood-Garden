@@ -6,6 +6,8 @@ const cookie = (key, value, seconds) =>
 const cleanAlbum = a => ({
   id: 'spotify:' + a.id, title: a.name, artist: a.artists.map(a => a.name).join(', '),
   preview: a.preview_url || a.tracks?.items?.find(track=>track.preview_url)?.preview_url || '',
+  trackCount: a.total_tracks || undefined,
+  releaseType: a.album_type === 'single' && a.total_tracks > 1 ? undefined : a.album_type,
   genres: Array.isArray(a.genres) ? a.genres : [],
   releaseDate: a.release_date?.slice(0, {year:4,month:7,day:10}[a.release_date_precision] || 10) || '', year: a.release_date?.slice(0, 4) || '', image: a.images?.[0]?.url || ''
 });

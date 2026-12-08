@@ -15,6 +15,7 @@ async function musicBrainz(query, offset) {
   const groups = data['release-groups'];
   const albums = groups.map(g => ({
     id:'musicbrainz:' + g.id, title:g.title,
+    releaseType:g['primary-type']||'',
     artist:(g['artist-credit'] || []).map(c => (c.name || c.artist?.name || '') + (c.joinphrase || '')).join('') || 'Unknown artist',
     genres:(g.genres||[]).map(tag=>tag.name).filter(Boolean),
     releaseDate:g['first-release-date'] || '',

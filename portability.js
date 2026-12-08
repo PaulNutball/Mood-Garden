@@ -1,7 +1,7 @@
 import {validateArchive,upgrade} from './store.js';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
-const albumKeys=['id','title','artist','year','originalYear','musicBrainzReleaseId','releaseDate','image','aliases','genres','subgenres','genre','subgenre','addedAt','preview'];
+const albumKeys=['id','title','artist','year','originalYear','musicBrainzReleaseId','trackCount','releaseType','releaseDate','image','aliases','genres','subgenres','genre','subgenre','addedAt','preview'];
 export function makeBackup(state, cid, extras={}) {
   const collections=cid?state.collections.filter(c=>c.id===cid):state.collections;
   const reflections=(state.reflections||[]).filter(s=>!cid||s.cid===cid);

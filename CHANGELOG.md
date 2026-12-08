@@ -1,6 +1,8 @@
 # Mood Garden releases
 
 ## 0.1.14
+Hotfix: Rankings fills the available viewport below the toolbar, including after resizing. The same album list handles edge scrolling during drag.
+
 Playlist preparation works through the entire selection before opening inline review. Automatic matching considers identity, release group, edition, artist, release type, official status, track count, year and format. It compares a shortlist of ordered track listings. Automatic, Review all and Strict automatic preferences are saved locally. Manual overrides and matching evidence are stored per library album. Unresolved albums require a choice or explicit skip.
 
 Rankings now scrolls the collection list during a single-album drag near either vertical edge. The insertion indicator follows the visible row under a stationary pointer. Drops use the existing ranking, persistence and undo/redo operations.

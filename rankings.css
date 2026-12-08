@@ -29,6 +29,6 @@
 #rows .totals{font-size:13px;color:var(--muted)}.paging{margin-block:12px}
 .collection-menu,.destinations{display:grid;gap:3px}.collection-menu button,.destinations button{text-align:left;padding:6px 10px}.collection-menu button:hover,.destinations button:hover{background:#302c36}.collection-menu{padding:6px;border:1px solid var(--line);background:#201d24}.collection-menu #delete-one{border-top:1px solid var(--line)}#import-one{font-size:12px;color:var(--muted);margin:5px 10px}.collection-tools{border-block:1px solid var(--line);padding:12px 0;margin:6px 0;font-size:14px}.collection-tools label{display:inline-grid;max-width:100%;gap:3px;color:var(--muted);margin:4px 8px 4px 0}.collection-tools select{max-width:100%}.collection-tools button,#notice button{border:1px solid #514a56;border-radius:4px;padding:5px 8px;color:#ebe4ef}.collection-tools .destinations{max-height:12rem;overflow:auto}.collection-tools p:empty{display:none}.collection-tools h3{margin:0 0 5px}
 
-#rows.ranking-list{max-height:65dvh;overflow-y:auto;overscroll-behavior-y:contain}
+#rows.ranking-list{max-height:var(--ranking-list-height,100dvh);overflow-y:auto;overscroll-behavior-y:contain}
 .row.over{box-shadow:inset 0 2px var(--accent)}
 .row.over.after{box-shadow:inset 0 -2px var(--accent)}

@@ -1,7 +1,7 @@
 /* Change RELEASE whenever a shell asset changes. A new shell takes over together
    when the previous version's windows have closed. Album artwork outlives it. */
 importScripts('./version.js');
-const RELEASE = self.MOOD_GARDEN_VERSION;
+const RELEASE = self.MOOD_GARDEN_VERSION + '-rankings-height';
 const scope = self.registration.scope;
 const cachePrefix = 'mood-garden:' + new URL(scope).pathname + ':';
 const shellPrefix = cachePrefix + 'shell:';

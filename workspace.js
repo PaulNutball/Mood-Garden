@@ -288,6 +288,18 @@ async function start() {
     mode='details';resetTools();render();openPanel();}};
   $('rows').ondragstart=e=>{const row=e.target.closest('.row');if(library||!row||marked.size>1){e.preventDefault();return;}dragId=row.dataset.id;e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move';};
   const rows=$('rows');
+  // The toolbar can wrap or expand, so use the list's actual viewport position.
+  function sizeRankingList(){
+    if(!rows.classList.contains('ranking-list'))return;
+    const top=rows.getBoundingClientRect().top;
+    rows.style.setProperty('--ranking-list-height',(top>=innerHeight?innerHeight:innerHeight-Math.max(0,top))+'px');
+  }
+  const layoutObserver=new ResizeObserver(sizeRankingList);
+  for(const element of [...rows.parentElement.children,document.querySelector('.mast'),document.querySelector('.rail')]){
+    if(element!==rows)layoutObserver.observe(element);
+  }
+  window.addEventListener('resize',sizeRankingList);
+  window.addEventListener('scroll',sizeRankingList,{passive:true});
   let frame=0, pointer, previousTime=0, indicator;
   function pointAt(row){
     if(indicator===row)return;

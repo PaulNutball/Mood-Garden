@@ -12,6 +12,7 @@ import {readStore,saveStore,watchStore,persistDecision,archivedReflection} from 
 import {matchesCollection} from './collection-search.js';
 
 const el=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+async function startReflection(){
 let state=await readStore(), cid=new URLSearchParams(location.search).get('collection')||localStorage.getItem('reflection.collection')||state.active,busy=false;
 let setupMethod=localStorage.getItem('reflection.method')||'Nearby Rankings',viewing=null;
 const viewPreference=()=>localStorage.getItem('reflection.mode')||'Minimal';
@@ -74,7 +75,7 @@ const warmed=new Set();
 const response={left:'Preferred the first album',right:'Preferred the second album',same:'Same-Same but Different',skip:'Skipped'};
 async function decide(choice){
   const s=session();if(!s||busy||s.settled||awaitingNext)return;busy=true;
-  const entry={id:crypto.randomUUID(),session:s.id,pair:s.pair,slot:s.slot,length:s.events.length,choice};
+  const entry={id:crypto.randomUUID(),epoch:state.epoch,session:s.id,pair:s.pair,slot:s.slot,length:s.events.length,choice};
   document.querySelector('[data-choice="'+choice+'"]')?.classList.add('recording');
   const saving=setTimeout(()=>{el('message').textContent='Saving comparison…';},180);
   try{state=await persistDecision(entry);awaitingNext=awaitingNext||!auto;el('message').textContent='';}
@@ -269,3 +270,6 @@ document.onkeydown=e=>{if(session()?.settled||!session()||review||busy||e.repeat
 watchStore(next=>{if(!busy&&next.revision!==state.revision){state=next;render();}});render();
 
 requestAnimationFrame(()=>import('./register.js'));
+
+}
+startReflection().catch(()=>{const link=document.createElement('a');link.href='./index.html';link.textContent='Open Rankings to recover your archive';document.body.prepend(link);});

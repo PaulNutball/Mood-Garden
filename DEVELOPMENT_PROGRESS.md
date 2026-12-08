@@ -1,3 +1,4 @@
 ## Alpha 0.1.14 maintenance
 - Initial checkpoint preserves the verified backup and playlist cache fixes.
 - A: Journal records are inspected separately and replayed by session event count against the committed fixture. Unresolved bytes remain available for download. Journal ordering, conflicting sequence numbers, decision idempotence and bracket progression tests passed. Archive validation and independent replacement follow in B.
+- B: Validate current archive and historical index at startup and on changed revisions. Restoration from Rankings preserves the old core, historical records, journal, legacy data and replaced preferences before committing replacement. A new epoch isolates restored sessions. Empty-profile Chrome recovery integration passed, including injected transaction abort, invalid index, coordinate and membership failures, duplicate replay, stale replay and missing history. Collection, Reflection completion and partial-backup checks passed.

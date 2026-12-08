@@ -35,7 +35,7 @@ if (params.has('code')) {
 async function start() {
   let state;
   try {state=await readStore();}
-  catch {$('notice').textContent='Local storage is unavailable. Open this workspace with browser storage enabled.';return;}
+  catch(error){document.querySelector('.backup').open=true;document.querySelector('.rail').classList.add('open');$('backup-status').textContent='Archive could not be opened. '+error.message+' Choose a backup to restore.';return;}
   let library=false, selected=state.orders[state.active][0], mode='details', tab='Search';
   let apiAvailable=true, connected=false, dragId=null, serial=0, timer;
   let results=[], query='', nextOffset=null, message='', busy=false;

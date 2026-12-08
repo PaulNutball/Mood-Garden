@@ -1,4 +1,4 @@
-import {readStore,saveStore,readBackupSnapshot} from './store.js';
+import {readStore,saveStore,readBackupSnapshot,replaceFromBackup,rawRecovery,downloadRecovery} from './store.js';
 import {makeBackup,unpack,mergeArchive,cleanExtras} from './portability.js';
 
 const el=id=>document.getElementById(id), field=el('backup-file'), status=el('backup-status'), actions=el('restore-actions');
@@ -39,9 +39,11 @@ field.onchange=async()=>{
   const seq=++sequence;staged=null;actions.hidden=true;
   const file=field.files[0];if(!file)return;
   try{
-    const parsed=JSON.parse(await file.text()),backup=unpack(parsed),current=await readStore();
+    const parsed=JSON.parse(await file.text()),backup=unpack(parsed);
+    let current;try{current=await readStore();}catch{if(backup.kind!=='archive')throw Error('Choose a full archive backup for recovery.');}
     if(seq!==sequence)return;
-    staged={...backup,revision:current.revision};
+    staged={...backup,expected:current?{revision:current.revision,epoch:current.epoch}:null};
+    el('merge').hidden=!current;
     el('restore').hidden=backup.kind==='collection';
     status.textContent=(parsed.missingReflections?.length?'Partial backup with '+parsed.missingReflections.length+' missing Reflection record(s). ':'')+backup.data.collections.length+' collection(s), '+Object.keys(backup.data.albums).length+' album(s). Import as new keeps your existing collections.'+(backup.kind==='archive'?' Replace local archive overwrites all current collections.':'');
     actions.hidden=false;
@@ -52,15 +54,16 @@ async function restore(replace){
   if(!staged)return;
   const backup=staged;reset();
   try{
-    const current=await readStore();
-    if(current.revision!==backup.revision)throw Error('The archive changed. Choose the file again.');
+    const current=replace?null:await readStore();
+    if(!replace&&(current.revision!==backup.expected.revision||current.epoch!==backup.expected.epoch))throw Error('The archive changed. Choose the file again.');
     const data=replace?backup.data:mergeArchive(current,backup.data);
-    data.revision=current.revision;
+    if(current)data.revision=current.revision;
     const changes={};
     if(backup.kind==='archive'){
-      const previous=extras();
+
       if(replace)Object.assign(changes,backup.extras);
       else{
+        const previous=extras();
         const ids=new Set(previous.cosmos.map(g=>g.id));
         changes.cosmos=[...previous.cosmos,...backup.extras.cosmos.filter(g=>!ids.has(g.id))];
         if(!previous.garden)changes.garden=backup.extras.garden;
@@ -72,10 +75,14 @@ async function restore(replace){
         const k=keys[key];old.set(k,localStorage.getItem(k));
         if(value==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(value));
       }
-      await saveStore(data,{replace});
+      if(replace)await replaceFromBackup(data,backup.expected,Object.fromEntries(old));
+      else await saveStore(data);
     }catch(error){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw error;}
+    if(replace){location.reload();return;}
     status.textContent='Imported your collections, rankings and layouts.';
   }catch(error){status.textContent='Import failed. '+error.message;}
 }
 el('restore').onclick=()=>restore(true);
 el('merge').onclick=()=>restore(false);
+
+el('recovery-copy').onclick=async()=>{try{downloadRecovery(await rawRecovery());}catch(error){status.textContent='Recovery export failed. '+error.message;}};

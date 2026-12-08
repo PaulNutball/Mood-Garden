@@ -168,6 +168,8 @@ export async function persistDecision(entry){
 async function recoverEntry(key,entry){
   const {applyDecision}=await import('./live-reflection.js');
   const result=await transaction('readwrite',(state,records)=>{
+    checkRevision(state);
+    if(state.epoch!==entry.epoch)return {applied:false,state};
     const applied=applyDecision(state,entry);
     if(applied){const cid=state.reflections.find(s=>s.id===entry.session).cid;if(state.history?.[cid])state.history[cid].redo=[];state.revision++;validateArchive(state);records.put(state,archiveKey);}
     return {applied:applied||state.reflections?.some(s=>s.lastDecision===entry.id),state};
@@ -224,12 +226,68 @@ export async function readStore(){
   await replayJournal();
   return loadCommitted();
 }
+let checkedRevision,checkedOwner,checkedEpoch;
+function checkStored(state){
+  validateArchive(state);
+  if(!Number.isSafeInteger(state.revision)||state.revision<0)throw Error('Invalid archive revision.');
+  if(state.reflectionIndex!==undefined){
+    const ids=new Set((state.reflections||[]).map(s=>s.id));
+    if(!Array.isArray(state.reflectionIndex))throw Error('Invalid Reflection index.');
+    for(const item of state.reflectionIndex){
+      if(!isRecord(item)||!validId(item.id)||ids.has(item.id)||!Object.hasOwn(state.orders,item.cid)||
+        !validId(item.cid)||(item.count!==undefined&&(!Number.isSafeInteger(item.count)||item.count<0)))throw Error('Invalid archived Reflection reference.');
+      ids.add(item.id);
+    }
+  }
+  return state;
+}
+function checkRevision(state){
+  if(!state||checkedRevision===undefined||checkedRevision!==state.revision||checkedOwner!==state.user?.id||checkedEpoch!==state.epoch){
+    checkStored(state);checkedRevision=state.revision;checkedOwner=state.user.id;checkedEpoch=state.epoch;
+  }
+}
+export async function rawRecovery(){
+  const db=await database();
+  const records=await new Promise((resolve,reject)=>{
+    const result=[],tx=db.transaction(storeName),q=tx.objectStore(storeName).openCursor();
+    q.onsuccess=()=>{const cursor=q.result;if(cursor){result.push([cursor.key,cursor.value]);cursor.continue();}};
+    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error);
+  });
+  return {records,journal:pendingEntries(),legacy:localStorage.getItem(legacyKey)};
+}
+export async function replaceFromBackup(incoming,expected,oldExtras={}){
+  const next=upgrade(structuredClone(incoming)),epoch=crypto.randomUUID();
+  const preserved=await transaction('readwrite',(current,records)=>{
+    if(expected!==null){
+      if(current?.revision!==expected.revision||current?.epoch!==expected.epoch)throw Error('The archive changed. Choose the file again.');
+    }else if(current!==undefined){
+      let valid=true;try{checkStored(current);}catch{valid=false;}
+      if(valid)throw Error('The archive is now available. Choose the file again.');
+    }
+    const journal=pendingEntries(),legacy=localStorage.getItem(legacyKey);
+    records.add({current,journal,legacy,oldExtras},'recovery:'+epoch);
+    // Preserve historical records before a restored session can reuse its key.
+    const q=records.openCursor(IDBKeyRange.bound('reflection:','reflection;'));
+    q.onsuccess=()=>{
+      const c=q.result;
+      if(c){records.add(c.value,'recovery:'+epoch+':'+c.key);c.delete();c.continue();return;}
+      next.epoch=epoch;next.revision=Number.isSafeInteger(current?.revision)?current.revision+1:1;
+      next.history={};next.reflectionIndex=[];partitionSessions(next,records);records.put(next,archiveKey);
+    };
+    return journal;
+  });
+  // The epoch also protects against interruption between commit and cleanup.
+  for(const {key,raw} of preserved){
+    try{if(localStorage.getItem(key)===raw)localStorage.removeItem(key);}catch{/* Previous bytes are in the recovery record. */}
+  }
+  if(typeof BroadcastChannel==='function')getChannel().postMessage(next.revision);
+}
 async function loadCommitted(){
   const saved=await transaction('readonly',data=>data);
-  if(saved?.version===3&&saved.reflectionIndex)return saved;
+  if(saved?.version===3&&saved.reflectionIndex!==undefined){checkRevision(saved);return saved;}
   return transaction('readwrite',(current,records)=>{
     const legacy=localStorage.getItem(legacyKey);
-    const updated=upgrade(current||(legacy===null?initial():{...validateArchive(JSON.parse(legacy)),version:2,revision:0}));
+    const updated=upgrade(current!==undefined?current:(legacy===null?initial():{...validateArchive(JSON.parse(legacy)),version:2,revision:0}));
     partitionSessions(updated,records);records.put(updated,archiveKey);return updated;
   });
 }
@@ -263,7 +321,8 @@ function reconcileMembership(state) {
 function snapshot(state,cid){return {ids:state.orders[cid],points:state.spatial[cid]};}
 export async function saveStore(state,options={}) {
   const saved = await transaction('readwrite', (current, records) => {
-    if (!current || state.revision !== current.revision) {
+    checkRevision(current);
+    if (!current || state.epoch!==current.epoch || state.revision !== current.revision) {
       throw new DOMException('The archive changed in another view. Retry your edit.', 'VersionError');
     }
     const next=options.replace?upgrade(state):state;

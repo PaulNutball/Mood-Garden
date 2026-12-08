@@ -381,27 +381,29 @@ export function watchStore(listener) {
   };
 }
 
-const normalized = text => text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
-  .replace(/&/g,' and ').replace(/[^\p{L}\p{N}]/gu,'');
-const signature = a => normalized(a.artist) + '\n' + normalized(a.title);
-function identityIndex(state) {
-  const ids = new Map(), titles = new Map();
-  for (const a of Object.values(state.albums)) {
-    ids.set(a.id,a.id);
-    for (const alias of a.aliases || []) ids.set(alias,a.id);
-    const key = signature(a);
-    if (!titles.has(key)) titles.set(key,[]);
-    titles.get(key).push(a);
+function identityKeys(a){
+  return [a.id,...a.aliases||[],...(a.musicBrainzReleaseId?['musicbrainz-release:'+a.musicBrainzReleaseId]:[])];
+}
+function indexAlbum(index,a){
+  for(const key of identityKeys(a)){
+    if(!index.has(key))index.set(key,a);
+    else if(index.get(key)?.id!==a.id)index.set(key,null);
   }
-  return {ids,titles};
 }
-function lookup(index, album) {
-  if (index.ids.has(album.id)) return index.ids.get(album.id);
-  const matches = index.titles.get(signature(album)) || [];
-  const candidates = matches.filter(a => !a.year || !album.year || String(a.year) === String(album.year));
-  return candidates.length === 1 ? candidates[0].id : null;
+export function identityIndex(state){
+  const index=new Map();
+  for(const a of Object.values(state.albums))indexAlbum(index,a);
+  return index;
 }
-export function resolveAlbumId(state, album) {return lookup(identityIndex(state),album);}
+export function resolveAlbumId(state,album,index=identityIndex(state)){
+  if(Object.hasOwn(state.albums,album.id))return album.id;
+  const matches=new Set(identityKeys(album).filter(k=>index.has(k)).map(k=>index.get(k)));
+  const [match]=matches;
+  if(matches.size!==1||!match)return null;
+  if(match.musicBrainzReleaseId&&album.musicBrainzReleaseId&&match.musicBrainzReleaseId!==album.musicBrainzReleaseId)return null;
+  if(match.trackCount&&album.trackCount&&match.trackCount!==album.trackCount)return null;
+  return match.id;
+}
 
 function ingest(state, albums, collectionId) {
   const index = identityIndex(state);
@@ -409,15 +411,14 @@ function ingest(state, albums, collectionId) {
   const ranked = collectionId ? new Set(state.orders[collectionId]) : library;
   const before = ranked.size;
   for (const album of albums) {
-    const id = lookup(index,album) || album.id;
+    const id = resolveAlbumId(state,album,index) || album.id;
     let existing = state.albums[id];
     if (!existing) {
       existing = state.albums[id] = {...album};
-      const key = signature(album);
-      if (!index.titles.has(key)) index.titles.set(key,[]);
-      index.titles.get(key).push(existing);
     } else {
-      if (id !== album.id) existing.aliases = [...new Set([...(existing.aliases || []),album.id])];
+      const aliases=[...new Set([...(existing.aliases||[]),album.id,...album.aliases||[]])].filter(key=>key!==id);
+      if(aliases.length)existing.aliases=aliases;
+      if(!existing.musicBrainzReleaseId&&album.musicBrainzReleaseId)existing.musicBrainzReleaseId=album.musicBrainzReleaseId;
       if (!existing.image && album.image) existing.image = album.image;
       if (album.releaseDate && (!existing.releaseDate || album.releaseDate.startsWith(existing.releaseDate))) existing.releaseDate = album.releaseDate;
       if (!existing.releaseType && album.releaseType) existing.releaseType=album.releaseType;
@@ -426,7 +427,7 @@ function ingest(state, albums, collectionId) {
     }
     if(!library.has(id)&&!existing.addedAt)existing.addedAt=new Date().toISOString();
     if(album.genres?.length)existing.genres=[...new Set([...(existing.genres||[]),...album.genres])];
-    index.ids.set(album.id,id);
+    indexAlbum(index,existing);
     ranked.add(id);
     if (!id.startsWith('sample:')) library.add(id);
   }

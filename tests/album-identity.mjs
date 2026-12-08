@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {addAlbums} from '../store.js';
+const d={albums:{},orders:{c:[]},library:[]},base={title:'Garden',artist:'River'};
+const add=(id,extra={})=>addAlbums(d,'c',[{...base,id,...extra}]);
+add('original',{aliases:['verified'],musicBrainzReleaseId:'release-a'});
+add('original');add('verified');add('other-provider',{musicBrainzReleaseId:'release-a'});
+assert.deepEqual(d.orders.c,['original']);
+add('edition',{aliases:['verified'],musicBrainzReleaseId:'release-b'});add('edition');
+for(const [id,fields] of [['unknown',{}],['unknown2',{}],['same',{year:'2020'}],['other',{year:'2020'}],['deluxe',{title:'Garden Deluxe'}],['remaster',{title:'Garden Remastered'}]])add(id,fields);
+assert.deepEqual(d.orders.c,['original','edition','unknown','unknown2','same','other','deluxe','remaster']);

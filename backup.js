@@ -1,4 +1,4 @@
-import {readStore,saveStore,backupStore} from './store.js';
+import {readStore,saveStore,readBackupSnapshot} from './store.js';
 import {makeBackup,unpack,mergeArchive,cleanExtras} from './portability.js';
 
 const el=id=>document.getElementById(id), field=el('backup-file'), status=el('backup-status'), actions=el('restore-actions');
@@ -10,15 +10,28 @@ let staged,sequence=0;
 function reset(){sequence++;staged=null;actions.hidden=true;field.value='';}
 
 async function download(){
+  const trigger=el('export-backup');
+  trigger.disabled=true;
+  status.replaceChildren();
   try{
-    const state=await backupStore();
+    const {state,missing}=await readBackupSnapshot();
     const file=makeBackup(state,null,extras());
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
-    link.download='mood-garden-backup-'+new Date().toISOString().slice(0,10)+'.json';
-    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-    status.textContent='Archive exported.';
+    function saveFile(){
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
+      link.download='mood-garden-'+(missing.length?'partial-':'')+'backup-'+new Date().toISOString().slice(0,10)+'.json';
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      status.textContent=missing.length?'Partial backup exported. Missing Reflection IDs: '+missing.map(s=>s.id).join(', '):'Archive exported.';
+    }
+    if(!missing.length){saveFile();return;}
+    file.missingReflections=missing;
+    status.textContent='Incomplete backup. Missing archived Reflection IDs: '+missing.map(s=>s.id).join(', ')+'. ';
+    const acknowledge=document.createElement('button');
+    acknowledge.type='button';acknowledge.textContent='Download partial backup';
+    acknowledge.onclick=()=>{try{saveFile();}catch(error){status.textContent='Export failed. '+error.message;}};
+    status.append(acknowledge);
   }catch(error){status.textContent='Export failed. '+error.message;}
+  finally{trigger.disabled=false;}
 }
 el('export-backup').onclick=download;
 
@@ -26,11 +39,11 @@ field.onchange=async()=>{
   const seq=++sequence;staged=null;actions.hidden=true;
   const file=field.files[0];if(!file)return;
   try{
-    const backup=unpack(JSON.parse(await file.text())),current=await readStore();
+    const parsed=JSON.parse(await file.text()),backup=unpack(parsed),current=await readStore();
     if(seq!==sequence)return;
     staged={...backup,revision:current.revision};
     el('restore').hidden=backup.kind==='collection';
-    status.textContent=backup.data.collections.length+' collection(s), '+Object.keys(backup.data.albums).length+' album(s). Import as new keeps your existing collections.'+(backup.kind==='archive'?' Replace local archive overwrites all current collections.':'');
+    status.textContent=(parsed.missingReflections?.length?'Partial backup with '+parsed.missingReflections.length+' missing Reflection record(s). ':'')+backup.data.collections.length+' collection(s), '+Object.keys(backup.data.albums).length+' album(s). Import as new keeps your existing collections.'+(backup.kind==='archive'?' Replace local archive overwrites all current collections.':'');
     actions.hidden=false;
   }catch(error){if(seq===sequence)status.textContent=error.message;}
 };

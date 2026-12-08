@@ -18,7 +18,7 @@ let connection;
 async function cache(key,value){
   connection??=new Promise((resolve,reject)=>{const req=indexedDB.open('mood-garden-release-cache',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('releases');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
-  });
+  }).catch(error=>{connection=undefined;throw error;});
   const db=await connection;
   return new Promise((resolve,reject)=>{const tx=db.transaction('releases',value===undefined?'readonly':'readwrite'),store=tx.objectStore('releases');
     const req=value===undefined?store.get(key):store.put(value,key);

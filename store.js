@@ -142,13 +142,18 @@ export async function archivedReflection(id){
   const db=await database();
   return new Promise((resolve,reject)=>{const q=db.transaction(storeName).objectStore(storeName).get('reflection:'+id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
 }
-export async function backupStore(){
+export async function readBackupSnapshot(){
   await readStore();
   return transaction('readonly',(state,records)=>{
+    const missing=[];
     for(const item of state.reflectionIndex||[]){
-      const q=records.get('reflection:'+item.id);q.onsuccess=()=>{if(q.result)state.reflections.push(q.result);};
+      const q=records.get('reflection:'+item.id);
+      q.onsuccess=()=>{
+        if(q.result)state.reflections.push(q.result);
+        else missing.push(item);
+      };
     }
-    delete state.reflectionIndex;return state;
+    delete state.reflectionIndex;return {state,missing};
   });
 }
 const journalPrefix='mood-garden.pending-reflection.';

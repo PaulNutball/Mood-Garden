@@ -61,7 +61,7 @@ async function start() {
     } finally {saving=false;}
   }
   function resetTools(){serial++;results=[];message='';nextOffset=null;busy=false;query='';}
-  function openPanel(){document.body.classList.remove('hidden-panel');$('collapse').setAttribute('aria-label','Collapse panel');if(matchMedia('(max-width:800px)').matches)$('inspector').scrollIntoView({block:'start'});}
+  function openPanel(){document.body.classList.remove('hidden-panel');$('collapse').setAttribute('aria-label','Collapse panel');if(matchMedia('(max-width:800px)').matches){if(!library)document.body.classList.add('mobile-inspecting');else $('inspector').scrollIntoView({block:'start'});}}
   function selectCollection(id){
     closeTools();resetTools();library=false;mode='details';selected=state.orders[id]?.[0];commit(draft=>{draft.active=id;});
     document.querySelector('.rail').classList.remove('open');$('mobile-nav').setAttribute('aria-expanded','false');
@@ -102,6 +102,9 @@ async function start() {
     if($('collections').contains($('collection-menu'))){$('collections').after($('collection-menu'));$('collection-menu').hidden=true;}
     $('collections').innerHTML=groups.map(g=>(g==='Collections'?'':'<div class="group">'+esc(g)+'</div>')+state.collections.filter(c=>(c.year||'Collections')===g).map(c=>'<div class="collection-line"><button class="collection '+(!library&&c.id===state.active?'active':'')+'" data-collection="'+esc(c.id)+'">'+icon('disc')+esc(c.name)+'<small>'+state.orders[c.id].length+'</small></button><button aria-expanded="false" aria-controls="collection-menu" data-manage="'+esc(c.id)+'" aria-label="Edit '+esc(c.name)+'">⋯</button></div>').join('')).join('');
     document.querySelector('.labels').hidden=library;
+    const footer=document.querySelector('footer');
+    const footerParent=library?document.body:$('navigation');
+    if(footer.parentElement!==footerParent)footerParent.append(footer);
     $('rows').classList.toggle('ranking-list',!library);
     if(library)mountMain($('rows'),state,c.id,bulkAdd,id=>{selected=id;mode='details';renderPanel();openPanel();});
     else $('rows').innerHTML=ids.map((id,i)=>{
@@ -279,7 +282,7 @@ async function start() {
     }
   };
   $('add').onclick=()=>{resetTools();mode='add';tab='Search';renderPanel();openPanel();};
-  $('collapse').onclick=()=>{const hidden=document.body.classList.toggle('hidden-panel');$('collapse').setAttribute('aria-label',hidden?'Expand panel':'Collapse panel');};
+  $('collapse').onclick=()=>{document.body.classList.remove('mobile-inspecting');const hidden=document.body.classList.toggle('hidden-panel');$('collapse').setAttribute('aria-label',hidden?'Expand panel':'Collapse panel');};
   $('rows').onclick=e=>{const row=e.target.closest('.row');if(row){selected=row.dataset.id;
     const visible=visibleRows();
     if(e.shiftKey&&visible.includes(anchor)){const a=visible.indexOf(anchor),b=visible.indexOf(selected);if(!e.ctrlKey&&!e.metaKey)marked.clear();visible.slice(Math.min(a,b),Math.max(a,b)+1).forEach(id=>marked.add(id));}
@@ -288,18 +291,6 @@ async function start() {
     mode='details';resetTools();render();openPanel();}};
   $('rows').ondragstart=e=>{const row=e.target.closest('.row');if(library||!row||marked.size>1){e.preventDefault();return;}dragId=row.dataset.id;e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move';};
   const rows=$('rows');
-  // The toolbar can wrap or expand, so use the list's actual viewport position.
-  function sizeRankingList(){
-    if(!rows.classList.contains('ranking-list'))return;
-    const top=rows.getBoundingClientRect().top;
-    rows.style.setProperty('--ranking-list-height',(top>=innerHeight?innerHeight:innerHeight-Math.max(0,top))+'px');
-  }
-  const layoutObserver=new ResizeObserver(sizeRankingList);
-  for(const element of [...rows.parentElement.children,document.querySelector('.mast'),document.querySelector('.rail')]){
-    if(element!==rows)layoutObserver.observe(element);
-  }
-  window.addEventListener('resize',sizeRankingList);
-  window.addEventListener('scroll',sizeRankingList,{passive:true});
   let frame=0, pointer, previousTime=0, indicator;
   function pointAt(row){
     if(indicator===row)return;

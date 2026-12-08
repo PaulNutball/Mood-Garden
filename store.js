@@ -172,12 +172,59 @@ async function recoverEntry(key,entry){
     if(applied){const cid=state.reflections.find(s=>s.id===entry.session).cid;if(state.history?.[cid])state.history[cid].redo=[];state.revision++;validateArchive(state);records.put(state,archiveKey);}
     return {applied:applied||state.reflections?.some(s=>s.lastDecision===entry.id),state};
   });
-  localStorage.removeItem(key);return result;
+  if(result.applied)localStorage.removeItem(key);return result;
+}
+function pendingEntries(){
+  return Object.keys(localStorage).filter(k=>k.startsWith(journalPrefix)).map(key=>({key,raw:localStorage.getItem(key)}));
+}
+export function journalPlan(records){
+  const ready=[],issues=[],blocked=new Map();
+  for(const record of records){
+    let e;
+    try{e=JSON.parse(record.raw);}catch{}
+    if(!e||!validId(e.id)||record.key!==journalPrefix+e.id||!validId(e.session)||!Number.isSafeInteger(e.length)||e.length<0||
+      !Array.isArray(e.pair)||e.pair.length!==2||!e.pair.every(validId)||e.pair[0]===e.pair[1]||
+      !validText(e.slot)||!['left','right','same','skip'].includes(e.choice)||(e.note!==undefined&&typeof e.note!=='string')){
+      issues.push(record);
+      if(validId(e?.session))blocked.set(e.session,Math.min(blocked.get(e.session)??Infinity,Number.isSafeInteger(e.length)?e.length:0));
+    }else ready.push({...record,entry:e});
+  }
+  ready.sort((a,b)=>a.entry.length-b.entry.length);
+  const counts=new Map();
+  for(const {entry:e} of ready){
+    const key=JSON.stringify([e.session,e.length]);
+    if(counts.has(key))blocked.set(e.session,Math.min(blocked.get(e.session)??Infinity,e.length));
+    counts.set(key,true);
+  }
+  return {ready,issues,blocked};
+}
+async function replayJournal(){
+  const {ready,issues,blocked}=journalPlan(pendingEntries());
+  for(const r of ready){
+    const e=r.entry;
+    if(e.length<(blocked.get(e.session)??Infinity)){
+      try{if((await recoverEntry(r.key,e)).applied)continue;}catch{}
+    }
+    blocked.set(e.session,Math.min(blocked.get(e.session)??Infinity,e.length));issues.push(r);
+  }
+  if(issues.length&&typeof document!=='undefined'&&!document.getElementById('journal-warning')){
+    const note=document.createElement('aside');note.id='journal-warning';note.setAttribute('role','status');
+    note.textContent=issues.length+' pending Reflection decision(s) could not be restored. Your saved library is available. ';
+    const save=document.createElement('button');save.textContent='Download pending decisions';
+    save.onclick=()=>downloadRecovery(issues.map(({key,raw})=>({key,raw})));
+    note.append(save);document.querySelector('header')?.after(note);
+  }
+}
+export function downloadRecovery(data){
+  const a=document.createElement('a');a.download='mood-garden-recovery.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 export async function readStore(){
-  for(const key of Object.keys(localStorage).filter(k=>k.startsWith(journalPrefix))){
-    const raw=localStorage.getItem(key);if(raw)await recoverEntry(key,JSON.parse(raw));
-  }
+  const initialState=await loadCommitted();
+  if(!pendingEntries().length)return initialState;
+  await replayJournal();
+  return loadCommitted();
+}
+async function loadCommitted(){
   const saved=await transaction('readonly',data=>data);
   if(saved?.version===3&&saved.reflectionIndex)return saved;
   return transaction('readwrite',(current,records)=>{

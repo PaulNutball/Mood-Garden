@@ -3,7 +3,7 @@ import {exportPanel} from './export-panel.js';
 import {proposed} from './reflection-engine.js';
 import {collectionSearch,matchesCollection} from './collection-search.js';
 import {libraryBrowser} from './library-browser.js';
-import {readStore, saveStore, appendLibrary, addAlbums, addToLibrary, resolveAlbumId, watchStore} from './store.js';
+import {readStore, saveStore, appendLibrary, addAlbums, addToLibrary, identityIndex, resolveAlbumId, watchStore} from './store.js';
 import {placeAtRank} from './universe-layout.js';
 import {providers} from './metadata.js';
 const $ = id => document.getElementById(id);
@@ -147,8 +147,10 @@ async function start() {
     if(tab==='Library')mountLibrary($('bulk-library'),state,state.active,bulkAdd);
     if(busy)$('panel').querySelectorAll('form button,#more,#saved-import').forEach(b=>b.disabled=true);
   }
-  function resultList(items){return items.map(a=>{
-    const exists=(library?state.library:order()).includes(resolveAlbumId(state,a));
+  function resultList(items){
+    const index=identityIndex(state),members=new Set(library?state.library:order());
+    return items.map(a=>{
+    const exists=members.has(resolveAlbumId(state,a,index));
     return '<div class="result">'+art(a)+'<span><span class="name">'+esc(a.title)+'</span><span class="artist">'+esc(a.artist)+' · '+esc(a.year)+'</span></span><button data-add="'+esc(a.id)+'" aria-label="Add '+esc(a.title)+'" '+(exists?'disabled':'')+'>'+(exists?'✓':'+')+'</button></div>';
   }).join('');}
   async function request(fields){

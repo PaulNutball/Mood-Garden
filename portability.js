@@ -1,4 +1,4 @@
-import {validateArchive,upgrade} from './store.js';
+import {validateArchive,upgrade,identityIndex,resolveAlbumId} from './store.js';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
 const albumKeys=['id','title','artist','year','originalYear','musicBrainzReleaseId','trackCount','releaseType','releaseDate','image','aliases','genres','subgenres','genre','subgenre','addedAt','preview'];
@@ -34,10 +34,10 @@ export function cleanExtras(raw={}){
 }
 export function mergeArchive(current, incoming){
   const state=structuredClone(current);
-  const aliases=new Map(Object.values(state.albums).flatMap(a=>[a.id,...a.aliases||[]].map(id=>[id,a.id])));
+  const albumIndex=identityIndex(current);
   const remap=new Map();
   for(const a of Object.values(incoming.albums)){
-    const id=[a.id,...a.aliases||[]].map(k=>aliases.get(k)).find(Boolean)||a.id;
+    const id=resolveAlbumId(current,a,albumIndex)||a.id;
     remap.set(a.id,id);
     if(!state.albums[id])state.albums[id]=a;
   }

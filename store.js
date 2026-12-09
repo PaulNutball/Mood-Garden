@@ -287,6 +287,7 @@ async function loadCommitted(){
   if(saved?.version===3&&saved.reflectionIndex!==undefined){checkRevision(saved);return saved;}
   return transaction('readwrite',(current,records)=>{
     const legacy=localStorage.getItem(legacyKey);
+    if(current===undefined&&legacy===null&&pendingEntries().length)throw Error('Pending decisions exist without a committed archive. Restore a backup to continue.');
     const updated=upgrade(current!==undefined?current:(legacy===null?initial():{...validateArchive(JSON.parse(legacy)),version:2,revision:0}));
     partitionSessions(updated,records);records.put(updated,archiveKey);return updated;
   });

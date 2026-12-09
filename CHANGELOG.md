@@ -1,6 +1,8 @@
 # Mood Garden releases
 
 ## 0.1.14
+Stability maintenance validates the saved library at startup, preserves unresolved Reflection decisions for download, and restores validated backups with a retained copy of the previous archive. Full exports flag missing historical sessions and require acknowledgment for partial downloads. Playlist cache connections can retry after failure. Imports use stable identity evidence, and Rankings reuses the identity index within each search result batch. Project guidance is in AGENTS.md.
+
 Hotfix: Rankings keeps the header, sidebar and collection tools in place while albums scroll to either end of the list.
 
 Hotfix: Rankings fills the available viewport below the toolbar, including after resizing. The same album list handles edge scrolling during drag.

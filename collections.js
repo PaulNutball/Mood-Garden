@@ -66,7 +66,9 @@ export function importCollection(state,file){
     }
     const keys=identifiers(a),matches=new Set(keys.filter(k=>aliases.has(k)).map(k=>aliases.get(k)));
     if(matches.size>1||matches.has(null))throw Error('Conflicting album identifiers.');
-    const id=matches.size?[...matches][0]:old;if(seen.has(id))throw Error('Duplicate album identity in collection.');
+    const match=matches.size?state.albums[[...matches][0]]:null;
+    const conflict=match&&a.musicBrainzReleaseId&&match.musicBrainzReleaseId&&a.musicBrainzReleaseId!==match.musicBrainzReleaseId;
+    const id=matches.size&&!conflict?[...matches][0]:old;if(seen.has(id))throw Error('Duplicate album identity in collection.');
     seen.add(id);ids.push(id);points[id]=pick(spatial[old],layoutFields);
     for(const alias of keys)index(alias,id);
     if(!Object.hasOwn(state.albums,id))newAlbums.push(a);

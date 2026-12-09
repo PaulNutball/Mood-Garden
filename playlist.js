@@ -11,7 +11,9 @@ export function releaseTracks(release){
       tracks.push({recording:rec.id||'',duration:t.length||rec.length||0,title,artist:credit(t['artist-credit'])||credit(rec['artist-credit'])||credit(release['artist-credit']),album:release.title,isrc:rec.isrcs?.find(v=>/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(v))||''});
     }
   }
-  if(!tracks.length)throw Error('No track listing available.');return tracks;
+  if(!tracks.length)throw Error('No track listing available.');
+  if(release.country)tracks[0].releaseCountry=release.country;
+  return tracks;
 }
 export function playlistCSV(listings){return csv([['title','artist','album','isrc'],...listings.flatMap(tracks=>tracks.map(t=>[t.title,t.artist,t.album,t.isrc]))]);}
 let connection;
@@ -136,4 +138,26 @@ export async function resolveAlbum(album,signal){
   const certain=best.strong&&candidates.length<=3&&samples.every(c=>equivalent(best.tracks,c.tracks));
   const result=await remember(album,best.r,best.tracks,certain?'automatic':'suggested',signal);
   return {...result,options};
+}
+
+// Batch local reads for Statistics. Never consult the catalog on this path.
+export async function cachedListings(albums){
+  const result=new Map();if(!albums.length)return result;
+  await cache('album:'+albums[0].id);
+  const db=await connection;
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction('releases'),store=tx.objectStore('releases');
+    for(const album of albums){
+      const q=store.get('album:'+album.id);
+      q.onsuccess=()=>{
+        const entry=q.result;
+        const id=typeof entry==='string'?entry:entry?.signature===signature(album)&&entry?.source!=='suggested'?entry.id:album.musicBrainzReleaseId;
+        if(!id)return;
+        const tracks=store.get('release:'+id);
+        tracks.onsuccess=()=>{if(tracks.result?.length)result.set(album.id,tracks.result);};
+      };
+    }
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  return result;
 }

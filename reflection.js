@@ -222,6 +222,7 @@ function render(){
   el('presentation').hidden=false;
   const c=state.collections.find(c=>c.id===cid);if(!c){cid=state.active;return render();}
   el('collection').textContent=c.name;
+  document.querySelector('a[href*="statistics.html"]').href='statistics.html?collection='+encodeURIComponent(cid);
   document.querySelector('a[href*="universe.html"]').href='universe.html?collection='+encodeURIComponent(cid);
   const s=past||session();if(!s)setup();else if(s.completed)completed(s);else if(review){
     summary(s);const work=document.createElement('div');work.className='review-work';work.append(...el('app').childNodes);el('presentation').append(work);

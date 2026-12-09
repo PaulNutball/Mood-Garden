@@ -1,5 +1,8 @@
 # Mood Garden releases
 
+## 0.1.15
+Statistics explores the library or a canonical rank range, with artist, genre, era, release-month and metadata coverage views. Compare group representation with rank preferences, inspect shared and unique collection members and relative-order agreement, and explore recorded Reflection history on demand. Chart results can be saved to collections. Reliable cached release listings contribute known tracks and runtime, and additional catalog lookups require an explicit action.
+
 ## 0.1.14
 Stability maintenance validates the saved library at startup, preserves unresolved Reflection decisions for download, and restores validated backups with a retained copy of the previous archive. Full exports flag missing historical sessions and require acknowledgment for partial downloads. Playlist cache connections can retry after failure. Imports use stable identity evidence, and Rankings reuses the identity index within each search result batch. Project guidance is in AGENTS.md.
 

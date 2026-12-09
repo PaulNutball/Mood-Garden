@@ -136,6 +136,7 @@ function setCurrent(field, resetSelection = true) {
     history.replaceState(null,'',url);
   }
   document.querySelector('.mast nav a').href='./index.html?collection='+encodeURIComponent(field.collection.id);
+  document.querySelector('a[href*="statistics.html"]').href='statistics.html?collection='+encodeURIComponent(field.collection.id);
   document.querySelector('a[href*="reflection.html"]').href='reflection.html?collection='+encodeURIComponent(field.collection.id);
   jump.value=field.collection.id;
   refreshSearch();

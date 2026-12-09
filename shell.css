@@ -4,3 +4,4 @@ header.mast{box-sizing:border-box;display:flex;flex-wrap:nowrap;align-items:cent
 .mast #connect{margin-left:auto}.mast :focus-visible{outline:2px solid #e4cef9;outline-offset:-2px}
 @media(max-width:700px){header.mast{padding:0 10px;gap:12px}.mast .brand{font-size:20px;gap:4px}.mast .brand span{font-size:27px}.mast nav{gap:10px}.mast nav a{font-size:13px}.mast #connect span:last-child{display:none}}
 @media(max-width:420px){.mast .brand{font-size:16px}.mast .brand span{font-size:20px}.mast nav{gap:7px}header.mast{padding:0 5px;gap:6px}.mast #connect{padding:2px}}
+@media(max-width:520px){.mast nav{min-width:0;overflow-x:auto;scrollbar-width:none}.mast nav a{flex:none}.mast .brand small{font-size:8px!important}}

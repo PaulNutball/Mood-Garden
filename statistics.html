@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Statistics · Mood Garden</title><link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="statistics.css"><script defer src="version.js"></script><script type="module" src="statistics.js"></script></head><body><header class="mast">
+  <a class="brand" href="./index.html"><span aria-hidden="true">✳</span> Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1" data-release>ALPHA</small></a>
+  <nav aria-label="Workspace"><a href="./index.html">Rankings</a><a href="./universe.html">Universe</a><a href="./reflection.html">Reflection</a><a href="./statistics.html" aria-current="page">Statistics</a></nav>
+</header>
+<main><aside><h1>Statistics</h1><nav id="sections" aria-label="Statistics sections"></nav></aside><div class="workspace">
+<div class="toolbar"><label>Source <select id="source"></select></label><label>Ranking range <select id="range"><option value="all">All albums</option><option value="10">Top 10</option><option value="25">Top 25</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="custom">Custom range</option></select></label><span hidden id="bounds"><label>From <input id="from" type="number" min="1" value="1"></label><label>To <input id="to" type="number" min="1" value="25"></label></span></div>
+<div id="scroll"><article id="view"></article><section hidden id="results" tabindex="-1"></section><p role="status" id="notice"></p></div>
+</div></main></body></html>

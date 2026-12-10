@@ -421,7 +421,8 @@ function ingest(state, albums, collectionId) {
       if(aliases.length)existing.aliases=aliases;
       if(!existing.musicBrainzReleaseId&&album.musicBrainzReleaseId)existing.musicBrainzReleaseId=album.musicBrainzReleaseId;
       if (!existing.image && album.image) existing.image = album.image;
-      if (album.releaseDate && (!existing.releaseDate || album.releaseDate.startsWith(existing.releaseDate))) existing.releaseDate = album.releaseDate;
+      if (album.releaseDate && (!existing.releaseDate || album.releaseDate.startsWith(existing.releaseDate))) {existing.releaseDate = album.releaseDate;if(album.releaseDateSource)existing.releaseDateSource=album.releaseDateSource;}
+      for(const key of ['originalReleaseDate','editionReleaseDate','musicBrainzGroupId','releaseCountry','runtimeMs'])if(!existing[key]&&album[key])existing[key]=album[key];
       if (!existing.releaseType && album.releaseType) existing.releaseType=album.releaseType;
       if (!existing.trackCount && album.trackCount) existing.trackCount=album.trackCount;
       if (!existing.year && album.year) existing.year = album.year;

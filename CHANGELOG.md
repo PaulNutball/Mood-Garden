@@ -1,5 +1,11 @@
 # Mood Garden releases
 
+## 0.1.16
+
+Statistics now opens with a customizable visual dashboard. Six saved layouts support independent sources and rank ranges, chart settings, focus, resizing, duplication and reordering. Shared charts cover artist diversity, era and genre distributions, rankings, overlap, Reflection and metadata coverage. Select a mark or legend to inspect its albums and build a collection.
+
+Improve Metadata explicitly retrieves missing album fields from MusicBrainz, retains the distinction between original and edition dates, and saves each completed album locally. Recently unresolved fields can be retried. Full backups carry enriched metadata and dashboard preferences.
+
 ## 0.1.15
 Statistics explores the library or a canonical rank range, with artist, genre, era, release-month and metadata coverage views. Compare group representation with rank preferences, inspect shared and unique collection members and relative-order agreement, and explore recorded Reflection history on demand. Chart results can be saved to collections. Reliable cached release listings contribute known tracks and runtime, and additional catalog lookups require an explicit action.
 

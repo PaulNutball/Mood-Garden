@@ -27,7 +27,7 @@ async function cache(key,value){
     tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Release cache unavailable.'));
   });
 }
-const groupId=album=>[album.id,...album.aliases||[]].find(k=>k.startsWith('musicbrainz:'))?.slice('musicbrainz:'.length);
+export const groupId=album=>album.musicBrainzGroupId||[album.id,...album.aliases||[]].find(k=>k.startsWith('musicbrainz:'))?.slice('musicbrainz:'.length);
 const signature=a=>JSON.stringify([a.title,a.artist,a.releaseDate,a.year,a.releaseType,a.trackCount,groupId(a),a.musicBrainzReleaseId]);
 async function previous(album){
   const entry=await cache('album:'+album.id);
@@ -58,11 +58,11 @@ async function request(params,signal){
   }
 }
 export async function editions(album,signal){
-  const group=[album.id,...album.aliases||[]].find(k=>k.startsWith('musicbrainz:'));
+  const group=groupId(album);
   let releases=[];
   if(group){
     for(let offset=0;;){
-      const page=await request({kind:'group',id:group.slice('musicbrainz:'.length),offset},signal);
+      const page=await request({kind:'group',id:group,offset},signal);
       releases.push(...page.releases);offset+=page.releases.length;
       if(!page.releases.length||offset>=page['release-count'])break;
     }
@@ -101,9 +101,17 @@ export function equivalent(a,b){
       (!t.duration||!u.duration||Math.abs(t.duration-u.duration)<=2000);
   });
 }
+export async function catalogDetails(kind,id,signal){
+  const key='detail:'+kind+':'+id;
+  const cached=await cache(key);
+  if(cached)return cached;
+  const data=await request({kind,id},signal);
+  if(data.id!==id)throw Error('Catalog returned a different release identifier.');
+  await cache(key,data);return data;
+}
 async function listing(id,signal){
   let tracks=await cache('release:'+id);
-  if(!tracks){tracks=releaseTracks(await request({kind:'release',id},signal));await cache('release:'+id,tracks);}
+  if(!tracks){tracks=releaseTracks(await catalogDetails('release',id,signal));await cache('release:'+id,tracks);}
   signal.throwIfAborted();return tracks;
 }
 async function remember(album,pick,tracks,source,signal){
@@ -115,7 +123,7 @@ async function remember(album,pick,tracks,source,signal){
 export async function confirmEdition(album,pick,signal){
   return remember(album,pick,await listing(pick.id,signal),'manual',signal);
 }
-export async function resolveAlbum(album,signal){
+export async function resolveAlbum(album,signal,availableEditions){
   const saved=await previous(album);
   const known=saved?.source==='manual'?saved:album.musicBrainzReleaseId?{id:album.musicBrainzReleaseId,source:'exact'}:saved;
   if(known){
@@ -123,7 +131,7 @@ export async function resolveAlbum(album,signal){
     if(known.signature===signature(album))return {...known,tracks,confidence:known.source==='suggested'?'moderate':'high'};
     return remember(album,known,tracks,known.source,signal);
   }
-  const options=await editions(album,signal),candidates=shortlist(album,options);
+  const options=availableEditions??await editions(album,signal),candidates=shortlist(album,options);
   const samples=[];
   for(const c of candidates.slice(0,3)){
     try{

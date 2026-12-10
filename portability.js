@@ -1,7 +1,8 @@
+import {validDashboard} from './dashboard-layout.js';
 import {validateArchive,upgrade,identityIndex,resolveAlbumId} from './store.js';
 
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)).map(k=>[k,obj[k]]));
-const albumKeys=['id','title','artist','year','originalYear','musicBrainzReleaseId','trackCount','releaseType','releaseDate','image','aliases','genres','subgenres','genre','subgenre','addedAt','preview'];
+const albumKeys=['id','title','artist','year','originalYear','musicBrainzReleaseId','trackCount','releaseType','releaseDate','image','aliases','genres','subgenres','genre','subgenre','addedAt','preview','releaseCountry','runtimeMs','releaseDateSource','originalReleaseDate','editionReleaseDate','musicBrainzGroupId','metadataSources','releaseTags','metadataMisses'];
 export function makeBackup(state, cid, extras={}) {
   const collections=cid?state.collections.filter(c=>c.id===cid):state.collections;
   const reflections=(state.reflections||[]).filter(s=>!cid||s.cid===cid);
@@ -30,7 +31,7 @@ function garden(g){
 export function cleanExtras(raw={}){
   const c=raw.camera;
   if(c!=null && (![c.x,c.y,c.z].every(Number.isFinite)||c.z<=0||typeof c.cid!=='string'))throw Error('Invalid camera position.');
-  return {camera:c?pick(c,['x','y','z','cid']):null,cosmos:(raw.cosmos??[]).map(garden),garden:raw.garden?garden(raw.garden):null};
+  return {...(validDashboard(raw.dashboard)?{dashboard:raw.dashboard}:{}),camera:c?pick(c,['x','y','z','cid']):null,cosmos:(raw.cosmos??[]).map(garden),garden:raw.garden?garden(raw.garden):null};
 }
 export function mergeArchive(current, incoming){
   const state=structuredClone(current);

@@ -2,7 +2,7 @@ import {appendLibrary,validateArchive} from './store.js';
 import {seedPositions} from './universe-layout.js';
 
 const pick=(value,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(value,k)).map(k=>[k,structuredClone(value[k])]));
-const albumFields=['id','title','artist','year','musicBrainzReleaseId','releaseDate','originalYear','image','aliases','genre','genres','subgenre','subgenres'];
+const albumFields=['id','title','artist','year','musicBrainzReleaseId','releaseDate','originalYear','image','aliases','genre','genres','subgenre','subgenres','releaseCountry','runtimeMs','trackCount','releaseType','releaseDateSource','originalReleaseDate','editionReleaseDate','musicBrainzGroupId','metadataSources','releaseTags'];
 const layoutFields=['x','y','size','tilt','manual'];
 const fold=name=>name.normalize('NFC').trim().toLowerCase();
 function identifiers(album){return [album.id,...album.aliases||[],...(album.musicBrainzReleaseId?['musicbrainz-release:'+album.musicBrainzReleaseId]:[])];}

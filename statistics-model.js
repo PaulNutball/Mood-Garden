@@ -11,10 +11,10 @@ export function sourceRows(state,cid,cache=new Map()){
     const a=row.album,meta=albumMetadata(a),listing=cache.get(a.id);
     const genres=[...new Set(meta.genres.map(clean).filter(Boolean).map(g=>g.toLowerCase()))].sort();
     // Preserve the stored release date's precision and source semantics.
-    const date=String(a.releaseDate||a.year||''),parts=/^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/.exec(date);
+    const date=String(meta.date),parts=/^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/.exec(date);
     const year=parts?Number(parts[1]):null;
     const tracks=listing?.length?listing.length:Number.isInteger(a.trackCount)&&a.trackCount>0?a.trackCount:null;
-    const duration=listing?.length&&listing.every(t=>Number.isFinite(t.duration)&&t.duration>0)?listing.reduce((n,t)=>n+t.duration,0):null;
+    const duration=Number.isFinite(a.runtimeMs)&&a.runtimeMs>0?a.runtimeMs:listing?.length&&listing.every(t=>Number.isFinite(t.duration)&&t.duration>0)?listing.reduce((n,t)=>n+t.duration,0):null;
     const pairs=[];
     for(let i=0;i<genres.length;i++)for(let j=i+1;j<genres.length;j++)pairs.push(JSON.stringify([genres[i],genres[j]]));
     const artist=clean(a.artist);

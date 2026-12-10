@@ -2,9 +2,14 @@ import {readStore,saveStore,readBackupSnapshot,replaceFromBackup,rawRecovery,dow
 import {makeBackup,unpack,mergeArchive,cleanExtras} from './portability.js';
 
 const el=id=>document.getElementById(id), field=el('backup-file'), status=el('backup-status'), actions=el('restore-actions');
-const keys={camera:'mood-garden.camera',cosmos:'mg_v1_universe',garden:'mg_v1_me'};
+const keys={dashboard:'mood-garden.statistics.dashboard',camera:'mood-garden.camera',cosmos:'mg_v1_universe',garden:'mg_v1_me'};
 function extras(){
-  return cleanExtras(Object.fromEntries(Object.entries(keys).map(([k,v])=>[k,JSON.parse(localStorage.getItem(v)||'null')])));
+  const entries=Object.entries(keys).map(([k,v])=>{
+    const raw=localStorage.getItem(v);
+    if(k==='dashboard'){try{return [k,JSON.parse(raw)];}catch{return [k,null];}}
+    return [k,JSON.parse(raw||'null')];
+  });
+  return cleanExtras(Object.fromEntries(entries));
 }
 let staged,sequence=0;
 function reset(){sequence++;staged=null;actions.hidden=true;field.value='';}

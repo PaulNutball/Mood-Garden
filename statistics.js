@@ -1,6 +1,9 @@
+import {createDashboard} from './statistics-dashboard.js';
+import {derive} from './statistics-datasets.js';
+import {enrichRecord,missingFields,enrichmentFields} from './statistics-enrichment.js';
 import {readStore,watchStore,saveStore,appendLibrary,archivedReflection} from './store.js';
 import {createCollection} from './collections.js';
-import {cachedListings,resolveAlbum} from './playlist.js';
+import {cachedListings,confirmEdition} from './playlist.js';
 import {sourceRows,rangeRows,aggregate,representation,compare,reflectionStats,months,fraction} from './statistics-model.js';
 import {el,button,select,bar,cover,percent} from './statistics-components.js';
 // Install the shared offline shell without scanning the library for artwork.
@@ -27,7 +30,7 @@ function updateFilters(){
   const range=$('range').value,custom=range==='custom'&&source!==null;
   $('bounds').hidden=!custom;$('range').disabled=source===null;
   const min=custom?Math.max(1,Number($('from').value)||1):1,max=custom?Math.max(1,Number($('to').value)||1):Number(range);
-  filtered=source===null||range==='all'?base:aggregate(rangeRows(base.rows,min,max));
+  filtered=rangeData(source,range,min,max);
   render();
 }
 function navigate(name){
@@ -35,29 +38,38 @@ function navigate(name){
 }
 function block(title){const n=el('section',null,view,'block');el('h3',title,n);return n;}
 function metric(root,label,value,detail){
-  const n=el('div',null,root);el('strong',value,n,'metric');el('span',label,n);if(detail)el('small',' · '+detail,n);
+  const n=el('div',null,root);el('strong',value,n,'metric');el('span',label,n);if(detail)el('small',detail,n);
 }
 function statsSummary(){
   const root=el('div',null,view,'metrics'),n=filtered.rows.length;
-  metric(root,'Albums',n);metric(root,'Credited artists',filtered.groups.artist.size);metric(root,'Known genres',filtered.groups.genres.size);
+  metric(root,'Albums',n);metric(root,'Artist credits',filtered.groups.artist.size);metric(root,'Known genres',filtered.groups.genres.size);
   metric(root,'Release years',filtered.groups.year.size);metric(root,'Known tracks',filtered.known.tracks?filtered.tracks:'—',countText(filtered.known.tracks,n));
   metric(root,'Known runtime',filtered.known.duration?runtime(filtered.duration):'—',countText(filtered.known.duration,n));
   if(filtered===base){
     const summaries=[...(state.reflections||[]),...(state.reflectionIndex||[])].filter(s=>source===null||s.cid===source);
-    if(summaries.every(s=>s.events||Number.isInteger(s.count)))metric(root,'Recorded comparisons',summaries.reduce((n,s)=>n+(s.events?.length??s.count),0),'session summaries');
+    metric(root,'Recorded comparisons',summaries.every(s=>s.events||Number.isInteger(s.count))?summaries.reduce((n,s)=>n+(s.events?.length??s.count),0):'—','session summaries');
   }
-  if(source!==null&&n){
-    const row=el('div',null,block('Highest ranked in range'),'covers');
-    for(const r of filtered.rows.slice(0,6)){const b=button(row,'',()=>showResults([r],r.album.title));b.setAttribute('aria-label','#'+r.rank+' '+r.album.title);b.title=b.ariaLabel;cover(b,r.album);}
+  if(filtered!==base){
+    const matches=s=>source===null||s.cid===source;
+    const index=(state.reflectionIndex||[]).filter(matches),complete=index.every(s=>records.has(s.id));
+    const allowed=new Set(filtered.rows.map(r=>r.id));
+    const sessions=[...(state.reflections||[]).filter(matches),...index.map(s=>records.get(s.id)).filter(Boolean)];
+    const count=sessions.reduce((n,s)=>n+s.events.filter(e=>e.pair.every(id=>allowed.has(id))).length,0);
+    metric(root,'Recorded comparisons',complete?count:'—',complete?'selected range':'Load history in Reflection');
   }
+  const screens=['Coverage','Artists','Genres','Musical eras','Coverage','Coverage','Reflection'];
+  [...root.children].forEach((n,i)=>{const link=button(n,'',()=>navigate(screens[i]));link.className='metric-link';link.ariaLabel='Explore '+screens[i];});
+  const coverageFields=['artist','year','genres','month','country','tracks','duration'];
+  const known=coverageFields.reduce((sum,k)=>sum+filtered.known[k],0);
+  const summary=el('div',null,view,'coverage-summary');el('span','Metadata coverage · '+percent(fraction(known,coverageFields.length*n)),summary);
+  button(summary,'Improve metadata',()=>navigate('Coverage'));
 }
 function categories(root,key,groups,options={}){
   const total=filtered.rows.length;
   if(!groups.length){el('p','No matching albums with this metadata.',root);return;}
-  const maximum=groups.reduce((max,g)=>Math.max(max,g.rows.length),1);
   for(const g of groups){
     const detail=g.rows.length+' · '+percent(fraction(g.rows.length,total))+(options.score&&g.mean!=null?' · score '+g.mean.toFixed(2):'');
-    bar(root,display(key,g.value),[g.rows.length/maximum],detail,()=>showResults(g.rows,display(key,g.value)));
+    bar(root,display(key,g.value),[fraction(g.rows.length,total)],detail,()=>showResults(g.rows,display(key,g.value)));
   }
 }
 function artists(full){
@@ -96,7 +108,7 @@ function genres(full){
 }
 function calendar(){
   const root=block('Release calendar');el('p',(filtered.rows.length-filtered.known.month)+' albums excluded because their release month is unknown.',root);
-  categories(root,'month',months.map(value=>filtered.groups.month.get(value)||{value,rows:[]}));
+  categories(root,'month',months.map(value=>filtered.groups.month.get(value)).filter(Boolean));
 }
 function preferences(full){
   const root=block('Representation and preference');
@@ -188,37 +200,96 @@ function reflection(full){
   }
   inspect().catch(e=>message(e.message));
 }
-function coverage(full){
-  const root=block('Listening and metadata coverage'),n=filtered.rows.length;
-  el('p','Runtime sums album lengths with complete track durations. Mood Garden records no playback history.',root);
-  for(const k of ['artist','genres','year','month','country','tracks','duration']){
-    const known=filtered.known[k];bar(root,fields[k],[fraction(known,n)],countText(known,n)+' · '+(n-known)+' missing',()=>showResults(filtered.rows.filter(r=>Array.isArray(r[k])?r[k].length:r[k]!=null),fields[k]+' available'));
+const enrichment={scope:'range',fields:new Set(Object.keys(enrichmentFields)),selection:new Set(),retry:false,status:'',outcomes:[]};
+let ownRevision=null;
+function coverage(){
+  const root=block('Improve metadata'), controls=el('div',null,root,'controls');
+  select(controls,'Look up',[['range','Albums in current range'],['collection','Full source'],['library','Entire Album Library'],['selected','Choose albums']],enrichment.scope,v=>{enrichment.scope=v;render();});
+  const candidates=enrichment.scope==='library'?sourceData(null).rows:enrichment.scope==='collection'?base.rows:filtered.rows;
+  function check(container,label,checked,fn){
+    const l=el('label',null,container),n=el('input',null,l);n.type='checkbox';n.checked=checked;l.append(' '+label);n.onchange=()=>fn(n.checked);return n;
   }
-  if(!full){button(root,'Explore coverage',()=>navigate('Coverage'));return;}
-  if(filtered.known.country)categories(block('Release countries'), 'country',[...filtered.groups.country.values()].sort(byCount));
-  el('p','Look up missing track listings for this range using MusicBrainz. Only reliably identified editions contribute cached metadata. Genre, artist and date fields use existing library records.',root);
-  if(controller){button(root,'Cancel lookup',()=>controller.abort());return;}
-  const pending=filtered.rows.filter(r=>!cache.has(r.id));
-  const start=button(root,'Find missing track listings · '+pending.length,async()=>{
-    const task=new AbortController();controller=task;render();let done=0,unresolved=0;
+  if(enrichment.scope==='selected'){
+    const list=el('details',null,root);el('summary','Select albums',list);const panel=el('div',null,list,'album-checks');
+    for(const r of candidates)check(panel,r.album.title+' · '+r.album.artist,enrichment.selection.has(r.id),on=>{if(on)enrichment.selection.add(r.id);else enrichment.selection.delete(r.id);update();});
+  }
+  const fieldControls=el('div',null,root,'controls');
+  for(const [key,name] of Object.entries(enrichmentFields))check(fieldControls,name,enrichment.fields.has(key),on=>{if(on)enrichment.fields.add(key);else enrichment.fields.delete(key);update();});
+  check(root,'Retry recently unresolved fields',enrichment.retry,on=>{enrichment.retry=on;update();});
+  const info=el('p',null,root),action=button(root,'Start enrichment',run);
+  const progress=el('p',enrichment.status,root);progress.setAttribute('role','status');
+  if(controller)button(root,'Cancel enrichment',()=>controller?.abort());
+  function pending(){return candidates.filter(r=>(enrichment.scope!=='selected'||enrichment.selection.has(r.id))&&missingFields(r.album,[...enrichment.fields],enrichment.retry).length);}
+  function update(){const n=pending().length;info.textContent=n+' albums need the selected fields. Unavailable fields are checked again after 30 days.';action.disabled=!!controller||!n;}
+  update();
+  async function run(){
+    const plan=pending(),fields=[...enrichment.fields],retry=enrichment.retry,task=new AbortController(),epoch=state.epoch;
+    controller=task;enrichment.outcomes=[];const outcomes={improved:0,unresolved:0,failed:0,done:0};let error='';
+    function status(prefix){
+      const text=prefix+' · '+outcomes.done+'/'+plan.length+' processed · '+outcomes.improved+' enriched · '+outcomes.unresolved+' unresolved · '+outcomes.failed+' failed';
+      enrichment.status=text;const node=document.getElementById('enrich-status');if(node)node.textContent=text;
+    }
+    status('Starting');render();
     try{
-      for(const r of pending){
-        task.signal.throwIfAborted();message('Looking up '+r.album.title+' · '+done+' of '+pending.length);
-        try{const match=await resolveAlbum(r.album,task.signal);if(match.confidence==='high'&&match.tracks)cache.set(r.id,match.tracks);else unresolved++;}
-        catch(e){task.signal.throwIfAborted();unresolved++;}done++;
+      for(const row of plan){
+        task.signal.throwIfAborted();
+        const before=state,album=before.albums[row.id];if(!album||epoch!==before.epoch)throw Error('The archive changed. Restart the lookup.');
+        const need=missingFields(album,fields,retry);if(!need.length){outcomes.done++;continue;}
+        status(album.title);
+        const outcome=await enrichRecord(album,need,cache.get(row.id),task.signal);
+        task.signal.throwIfAborted();
+        const draft=structuredClone(before);Object.assign(draft.albums[row.id],outcome.patch);
+        ownRevision={revision:draft.revision+1,epoch};
+        try{state=await saveStore(draft);revision=state.revision;}finally{ownRevision=null;}
+        enrichment.outcomes.push({id:row.id,outcome});
+        if(outcome.filled.length)outcomes.improved++;
+        if(outcome.failure){outcomes.failed++;error=outcome.failure;}else if(outcome.unresolved.length)outcomes.unresolved++;
+        outcomes.done++;status(album.title);
       }
-    }catch(e){if(!task.signal.aborted)message(e.message);}
-    finally{controller=null;sourceMemo.clear();updateFilters();message((task.signal.aborted?'Cancelled. ':'')+done+' albums processed · '+unresolved+' unresolved.');}
-  });start.disabled=!pending.length;
+    }catch(e){if(!task.signal.aborted)error=e.message;}
+    finally{
+      controller=null;
+      if(error){try{await accept(await readStore());}catch(e){error+=' · '+e.message;}}
+      status((task.signal.aborted?'Cancelled':'Finished')+(error?' · '+error:''));
+      sourceMemo.clear();derived.clear();historyData.clear();ranges.clear();compareData.clear();updateFilters();
+    }
+  }
+  progress.id='enrich-status';
+  if(enrichment.outcomes.length&&!controller){
+    const log=el('details',null,root);el('summary','Album outcomes · '+enrichment.outcomes.length,log);
+    for(const {id,outcome} of enrichment.outcomes){
+      const album=state.albums[id];if(!album)continue;
+      const row=el('div',null,log,'outcome');el('strong',album.title+' · '+album.artist,row);
+      const available=outcome.filled.map(k=>enrichmentFields[k]),missing=outcome.unresolved.map(k=>enrichmentFields[k]);
+      el('p',[available.length?'Added '+available.join(', '):'',missing.length?'Unresolved '+missing.join(', '):'',outcome.failure].filter(Boolean).join(' · '),row);
+      if(outcome.options?.length){
+        const choices=outcome.options.map(o=>[o.id,o.label]);const edition=select(row,'Review edition',[['','Choose an edition'],...choices],'',()=>{});
+        button(row,'Confirm edition and retry',async()=>{
+          if(!edition.value)return;
+          const pick=outcome.options.find(o=>o.id===edition.value),task=new AbortController();controller=task;render();
+          try{
+            await confirmEdition(album,pick,task.signal);
+            const next=await enrichRecord(album,missingFields(album,outcome.unresolved,true),null,task.signal);
+            task.signal.throwIfAborted();const draft=structuredClone(state);
+            if(draft.albums[id]!==undefined&&JSON.stringify(draft.albums[id])===JSON.stringify(album)){
+              Object.assign(draft.albums[id],next.patch);await saveStore(draft);Object.assign(outcome,next);
+            }else throw Error('Album changed. Restart the lookup.');
+          }catch(e){enrichment.status=task.signal.aborted?'Cancelled':e.message;}
+          finally{controller=null;render();}
+        });
+      }
+    }
+  }
 }
 function clearResults(){results.hidden=true;results.replaceChildren();}
 function showResults(rows,title){
+  const opener=document.activeElement;
   resultOrder=rows.some(r=>r.rank!==null)?'rank':'source';
   function paint(){
     results.replaceChildren();results.hidden=false;el('h3',title+' · '+rows.length,results);
     const controls=el('div',null,results,'controls');
     select(controls,'Order',[['source','Source order'],...(rows[0]?.rank!=null?[['rank','Collection rank']]:[]),['title','Title'],['artist','Artist']],resultOrder,v=>{resultOrder=v;paint();});
-    button(controls,'Clear results',()=>{clearResults();$('scroll').scrollTop=0;});
+    button(controls,section==='Overview'?'Return to dashboard':'Return to chart',()=>{clearResults();if(opener?.isConnected){opener.focus({preventScroll:true});opener.scrollIntoView({block:'nearest'});}else $('scroll').scrollTop=0;});
     const sorted=[...rows];
     if(resultOrder==='title'||resultOrder==='artist')sorted.sort((a,b)=>a.album[resultOrder].localeCompare(b.album[resultOrder]));
     if(resultOrder==='rank')sorted.sort((a,b)=>a.rank-b.rank);
@@ -241,6 +312,59 @@ async function save(edit,text){
   try{const draft=structuredClone(state);edit(draft);const next=await saveStore(draft);await accept(next);message(text);}
   catch(e){message(e.message);}
 }
+const ranges=new Map(),derived=new Map(),historyData=new Map(),compareData=new Map(),records=new Map();
+function rangeData(cid,range,min,max){
+  const src=sourceData(cid);
+  if(cid==null||range==='all')return src;
+  const start=range==='custom'?Math.max(1,Number(min)||1):1,end=range==='custom'?Math.max(1,Number(max)||1):Number(range);
+  const key=JSON.stringify([cid,start,end]);
+  if(!ranges.has(key))ranges.set(key,aggregate(rangeRows(src.rows,start,end)));
+  return ranges.get(key);
+}
+function moduleContext(m){
+  const cid=m.source==='library'?null:m.source==='global'?source:m.source;
+  const exists=cid===null||state.collections.some(c=>c.id===cid);
+  const globalRange=m.range==='global',range=globalRange?$('range').value:m.range;
+  const min=globalRange?$('from').value:m.from,max=globalRange?$('to').value:m.to;
+  const scoped=exists?sourceData(cid):aggregate([]),data=exists?rangeData(cid,range,min,max):scoped;
+  const name=id=>state.collections.find(c=>c.id===id)?.name||(id==null?'Album Library':'Unavailable collection');
+  const scope=name(cid)+(cid===null||range==='all'?' · All albums':range==='custom'?' · Ranks '+min+'–'+max:' · Top '+range)+(m.source!=='global'||!globalRange?' · Chart override':'');
+  const ctx={cid,ranked:exists&&cid!=null,data,base:scoped,scope};
+  if(m.dataset==='preference'&&ctx.ranked)ctx.subset=data===scoped?rangeData(cid,'10'):data;
+  if(['overlap','agreement'].includes(m.dataset)&&ctx.ranked){
+    const others=state.collections.filter(c=>c.id!==cid);
+    ctx.other=others.find(c=>c.id===m.other)?.id??others[0]?.id;
+    if(ctx.other){const id=JSON.stringify([cid,range,min,max,ctx.other]);
+      if(!compareData.has(id))compareData.set(id,compare(data.rows,sourceData(ctx.other).rows));
+      ctx.comparison=compareData.get(id);ctx.names=[name(cid),name(ctx.other)];
+    }
+  }
+  if(['decisions','frequency','movement'].includes(m.dataset)){
+    const matches=s=>cid===null||s.cid===cid,arch=(state.reflectionIndex||[]).filter(matches);
+    const pending=arch.filter(s=>!records.has(s.id));
+    ctx.historyCaption=pending.length?pending.length+' historical sessions available to load. Showing locally loaded decisions.':'Recorded decisions in this range.';
+    if(pending.length)ctx.loadHistory=async()=>{
+      try{
+        const epoch=state.epoch;
+        for(const s of pending){const r=await archivedReflection(s.id);if(epoch!==state.epoch)return;if(r)records.set(s.id,r);}
+        derived.clear();historyData.clear();render();
+        if(pending.some(s=>!records.has(s.id)))message('Some historical session records are unavailable.');
+      }catch(e){message(e.message);}
+    };
+    if(!historyData.has(data)){
+      const sessions=[...(state.reflections||[]).filter(matches),...arch.map(s=>records.get(s.id)).filter(Boolean)];
+      const byId=new Map(data.rows.map(r=>[r.id,r]));historyData.set(data,{sessions,byId,stats:reflectionStats(sessions,new Set(byId.keys()))});
+    }
+    ctx.reflection=historyData.get(data);
+  }
+  return ctx;
+}
+const dashboard=createDashboard({global:()=>filtered,ranked:()=>source!==null,collections:()=>state.collections,context:moduleContext,
+  model:(m,ctx)=>{
+    if(!derived.has(ctx.data))derived.set(ctx.data,new Map());const memo=derived.get(ctx.data);
+    const key=JSON.stringify([m.dataset,m.chart,m.weight,m.metric,m.dimension,m.sort,m.limit,ctx.other]);
+    if(!memo.has(key))memo.set(key,derive(m,ctx));return memo.get(key);
+  },render:()=>render(),message,results:showResults,improve:()=>navigate('Coverage')});
 function render(){
   if(!filtered)return;
   historyToken++;clearResults();view.replaceChildren();message('');
@@ -248,17 +372,24 @@ function render(){
   const name=source===null?'Album Library':state.collections.find(c=>c.id===source)?.name;
   el('small',section==='Overview'?'Statistics · Overview':name,view);el('h2',section==='Overview'?name:section,view);
   const screens={'Artists':artists,'Musical eras':eras,'Genres':genres,'Preferences':preferences,'Release calendar':calendar,'Collections':comparisons,'Reflection':reflection,'Coverage':coverage};
-  if(section!=='Overview'){screens[section](true);return;}
-  statsSummary();eras(false);artists(false);genres(false);preferences(false);calendar();comparisons(false);reflection(false);coverage(false);
+  if(section==='Overview')statsSummary();
+  if(section==='Coverage')coverage();
+  dashboard(view,section);
+  if(section!=='Overview'&&section!=='Coverage'){
+    const extra=el('details',null,view,'explore-more');el('summary','Detailed analysis',extra);
+    extra.ontoggle=()=>{if(!extra.open||extra.children.length>1)return;const marker=view.lastElementChild;screens[section](true);
+      while(marker.nextElementSibling)extra.append(marker.nextElementSibling);};
+  }
 }
 async function accept(next){
+  if(ownRevision?.revision===next.revision&&ownRevision.epoch===next.epoch)return;
   if(next.revision===revision&&state&&state.epoch===next.epoch)return;
   controller?.abort();
   const token=++loadToken;
   let listings;
   try{listings=await cachedListings(Object.values(next.albums));}catch{listings=new Map();}
   if(token!==loadToken)return;
-  state=next;cache=listings;revision=next.revision;history.clear();sourceMemo.clear();
+  state=next;cache=listings;revision=next.revision;history.clear();sourceMemo.clear();ranges.clear();derived.clear();historyData.clear();compareData.clear();records.clear();
   if(source!==null&&!state.collections.some(c=>c.id===source))source=state.active;
   $('source').replaceChildren(new Option('Entire Album Library',''));
   for(const c of state.collections)$('source').add(new Option(c.name,c.id));

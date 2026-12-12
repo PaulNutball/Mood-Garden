@@ -1,5 +1,11 @@
 # Mood Garden releases
 
+## 0.1.17
+
+The approved redesign unifies navigation, typography and controls across Rankings, Library, Universe, Reflection, Statistics and Original cosmos. Reflection previews selected covers, and Statistics adds interactive record labels and a metadata coverage meter. Album artwork now uses a dedicated 2px radius and fits inside square frames without cropping. Existing spatial transforms and interface rounding remain intact.
+
+The offline shell includes the bundled Newsreader font. No archive or backup migration is required. Visual image exports remain scheduled for Alpha 0.1.18.
+
 ## 0.1.16
 
 Statistics now opens with a customizable visual dashboard. Six saved layouts support independent sources and rank ranges, chart settings, focus, resizing, duplication and reordering. Shared charts cover artist diversity, era and genre distributions, rankings, overlap, Reflection and metadata coverage. Select a mark or legend to inspect its albums and build a collection.

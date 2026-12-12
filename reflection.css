@@ -42,3 +42,156 @@ main:has(#result-table){max-width:none;padding:18px clamp(12px,3vw,52px)}.result
 #session-sidebar .comparison .options{margin:6px 0}
 #session-sidebar .comparison .options button{padding:4px 7px}
 #session-sidebar:has(.comparison) #archive{margin:7px 0}
+
+/* Reflection keeps the same control column through setup, comparison and review. */
+.active-session main {
+  height:calc(100dvh - var(--mast-height));
+  grid-template-columns:clamp(310px,25vw,396px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+}
+.active-session #session-sidebar {background:var(--side);border-color:var(--line);padding:var(--gutter) clamp(18px,2vw,32px)}
+.active-session #collection,#intro-count {font:500 11px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);overflow-wrap:anywhere}
+.active-session h1,.active-session h2 {font-family:var(--display);letter-spacing:-.035em;font-weight:500}
+.active-session h1 {font-size:40px;margin:9px 0 24px}
+#app>label:first-child,#app:has(#start)>.controls>label,.session-bar>label:has(#mode) {
+  display:grid;
+  width:100%;
+  gap:6px;
+  font-size:13px;
+}
+#app .controls:has(#method) {gap:16px;margin-block:16px}
+#session-sidebar :is(select,input:not([type=checkbox]),button:not(.cover)),.camera-tools button,.options button,.review-work button {
+  border:1px solid #45424c;
+  border-radius:var(--control-radius);
+  color:var(--paper);
+  background:var(--surface);
+  min-height:var(--control-height);
+  font:14px var(--ui);
+  padding:7px 11px;
+}
+#session-sidebar select {width:100%;min-height:40px}
+#session-sidebar button:disabled {opacity:.5}
+#session-sidebar #filter {width:100%;margin:10px 0}
+#session-sidebar .scope label {padding:5px 0}
+#app details:has(.scope) {margin:20px 0}
+#app details[open] summary,#archive[open]>summary {margin-bottom:12px}
+#app :is(#start,#resume) {width:100%;margin-bottom:10px;min-height:44px}
+#app:has(#resume) #start {background:transparent;border-color:var(--line);color:var(--paper)}
+#app:has(#resume) #start:hover {background:var(--nested)}
+#archive {border-top:1px solid var(--line);padding-top:18px;margin-top:20px}
+#session-sidebar summary {color:var(--paper);line-height:1.6}
+#session-sidebar summary::marker {color:var(--accent)}
+#session-sidebar summary:hover {color:var(--accent)}
+#session-sidebar #message:empty {display:none}
+#session-intro {
+  display:grid;
+  place-content:safe center;
+  justify-items:center;
+  text-align:center;
+  min-width:0;
+  overflow:auto;
+  padding:28px;
+  background:radial-gradient(ellipse at 50% 42%,#282330,transparent 65%);
+}
+#session-intro[hidden],.sleeves[hidden] {display:none}
+.sleeves {width:min(32vw,36dvh,360px);aspect-ratio:1;position:relative;isolation:isolate;margin:30px 0 clamp(46px,8dvh,92px)}
+.intro-record {
+  position:absolute;
+  display:grid;
+  place-items:center;
+  inset:0;
+  overflow:hidden;
+  border-radius:7px;
+  background:#393044;
+  font:500 clamp(20px,3vw,36px)/1.1 var(--display);
+  padding:10%;
+  overflow-wrap:anywhere;
+  box-shadow:0 12px 32px #08070a65,0 0 0 1px #ffffff18;
+}
+.intro-record img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.intro-record:first-child {z-index:2}
+.intro-record:nth-child(2) {transform:translate(-56%,5%) rotate(-13deg) scale(.9)}
+.intro-record:nth-child(3) {transform:translate(56%,5%) rotate(13deg) scale(.9)}
+.sleeves:has(:nth-child(2):last-child) .intro-record:first-child {transform:translate(32%,0) rotate(8deg)}
+.sleeves:has(:nth-child(2):last-child) .intro-record:nth-child(2) {transform:translate(-32%,0) rotate(-8deg)}
+.intro-copy {z-index:1;min-width:0;max-width:100%}
+#intro-title {font-size:clamp(38px,4.6vw,78px);line-height:1;margin:12px auto;max-width:20em;overflow-wrap:anywhere}
+#intro-guide {color:var(--muted);font:16px/1.55 var(--ui);max-width:38ch;margin:10px auto;text-wrap:balance}
+#session-sidebar .session-progress {font:13px/1.6 var(--ui);margin:16px 0 20px}
+.session-progress progress {display:block;appearance:none;width:100%;height:4px;background:var(--nested);border:0;border-radius:4px;margin-bottom:10px}
+.session-progress progress::-webkit-progress-bar {background:var(--nested);border-radius:4px}
+.session-progress progress::-webkit-progress-value {background:var(--mint);border-radius:4px}
+.session-progress progress::-moz-progress-bar {background:var(--mint)}
+#session-options {display:none}
+#session-sidebar .session-bar {gap:10px}
+#session-sidebar .session-bar>.controls {width:100%;gap:10px;margin:6px 0}
+#session-sidebar #finish {color:var(--accent);background:var(--tint);border-color:transparent}
+#session-sidebar .session-bar details summary {color:var(--muted);font-size:13px}
+#presentation:has(>.comparison) {display:grid;grid-template-rows:1fr;align-items:safe center}
+#presentation .comparison {width:min(100%,1120px);padding:28px clamp(14px,4vw,64px)}
+#presentation .comparison h2 {font-size:clamp(32px,3.7vw,64px);margin-bottom:clamp(15px,4dvh,46px)}
+#presentation .pair {gap:clamp(12px,3.4vw,64px)}
+#presentation .cover {border-radius:15px;min-width:0;overflow-wrap:anywhere}
+#presentation .cover :is(img,.placeholder) {width:min(100%,43dvh,420px);border-radius:8px;margin-bottom:20px}
+#presentation .cover strong {font:500 clamp(22px,2.1vw,32px)/1.15 var(--display);letter-spacing:-.02em}
+#presentation .cover small {font-size:14px;margin-top:4px}
+#presentation .options {margin:clamp(12px,3dvh,32px) 0 0}
+#presentation .options button {border-radius:24px;min-height:40px;padding:8px 16px}
+#session-sidebar:has(.comparison) {padding-block:14px}
+#session-sidebar:has(.comparison) h1 {font-size:30px;margin:4px 0 8px}
+#session-sidebar:has(.comparison) .session-progress {margin:9px 0}
+#session-sidebar:has(.comparison) .session-bar {gap:5px}
+#session-sidebar .comparison .cover {background:var(--surface);border-radius:10px;padding:6px}
+#session-sidebar .cover img {border-radius:5px}
+#session-sidebar .options button {font-size:12px;padding:5px 8px}
+.camera-tools {background:var(--side);border-color:var(--line);padding:9px 15px}
+#presentation .review-work {padding:var(--gutter)}
+@media(min-width:661px) and (max-width:930px) {
+  .sleeves {width:min(21vw,32dvh)}
+}
+@media(max-width:660px) {
+  .active-session main {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .active-session #session-sidebar {padding:14px 16px;max-height:40dvh}
+  .active-session main:has(#start) {overflow:auto;display:flex;flex-direction:column}
+  main:has(#start) #session-sidebar {max-height:none;overflow:visible;flex:none;border:0;padding:16px}
+  #session-intro {order:-1;flex:none;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;text-align:left;padding:24px 16px}
+  .sleeves {width:19vw;margin:4px 11vw}
+  .sleeves[hidden]+.intro-copy {grid-column:1/-1}
+  #intro-count {margin:0;font-size:10px}
+  #intro-title {font-size:25px;margin:5px 0}
+  #intro-guide {font-size:13px;line-height:1.35;margin:0}
+  #collection {display:none}
+  .active-session h1 {font-size:30px;margin:0 0 10px}
+  #app .controls:has(#method) {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #app .controls:has(#method) label {min-width:0}
+  #session-sidebar select {min-width:0}
+  #app details:has(.scope) {margin:14px 0}
+  #session-sidebar:has(.session-progress) h1 {display:none}
+  #session-sidebar .session-progress {margin:8px 0;font-size:12px}
+  #session-sidebar .session-bar>label:has(#mode) {display:flex;align-items:center;order:1;width:100%}
+  #session-sidebar .session-bar>label select {flex:1}
+  #session-sidebar .session-bar {gap:6px}
+  #session-options {display:inline-flex;align-items:center}
+  #session-options::after {content:"⌄";margin-left:6px}
+  #session-options[aria-expanded=true]::after {transform:rotate(180deg)}
+  #session-sidebar:has(#session-options[aria-expanded=false]) :is(#app>label:first-child,.session-bar>label,.session-bar>.controls,#archive) {display:none}
+  #session-sidebar:has(#session-options[aria-expanded=false]) .session-progress {margin-top:0}
+  #session-sidebar .session-bar>label:has(#auto) {order:2}
+  #session-sidebar .session-bar>.controls {order:3}
+  #session-sidebar .session-bar button:not(.cover) {font-size:12px;padding:5px 8px}
+  #session-sidebar:has(.comparison) {max-height:54dvh}
+  #session-sidebar .pair {grid-template-columns:1fr 1fr}
+  #session-sidebar .comparison .cover :is(img,.placeholder) {width:min(100%,92px)}
+  #presentation .comparison {padding:18px 12px}
+  #presentation .comparison h2 {font-size:28px;margin-bottom:16px}
+  #presentation .cover {padding:3px}
+  #presentation .cover :is(img,.placeholder) {margin-bottom:12px}
+  #presentation .cover strong {font-size:21px}
+  #presentation .cover small {font-size:12px}
+  #presentation .options {gap:6px;flex-wrap:wrap}
+  #presentation .options button {font-size:13px;padding:6px 12px}
+}
+@media(max-height:550px) and (min-width:661px) {
+  #session-intro {overflow:auto;align-content:safe center}
+  .sleeves {width:23dvh}
+}

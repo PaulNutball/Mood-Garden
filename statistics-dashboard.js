@@ -60,7 +60,7 @@ export function createDashboard(api){
       settings.setAttribute('aria-expanded',String(opened.has(m.id)));
       button(actions,focus?'Return':'Expand',()=>{focus=focus?null:m.id;refresh(false);});
       if(overview&&!focus){
-        const handle=button(actions,'↕',()=>{form.hidden=false;opened.add(m.id);settings.setAttribute('aria-expanded','true');form.querySelector('.move')?.focus();});
+        const handle=button(actions,'⠿',()=>{form.hidden=false;opened.add(m.id);settings.setAttribute('aria-expanded','true');form.querySelector('.move')?.focus();});
         handle.draggable=true;handle.title=handle.ariaLabel='Move chart';handle.ondragstart=e=>{drag=m.id;e.dataTransfer.setData('text/plain',m.id);};handle.ondragend=()=>{drag=null;};
         card.ondragover=e=>{if(drag)e.preventDefault();};
         card.ondrop=e=>{e.preventDefault();const from=modules.findIndex(x=>x.id===drag);drag=null;if(from>=0&&from!==index){modules.splice(index,0,modules.splice(from,1)[0]);refresh();}};

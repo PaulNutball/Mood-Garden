@@ -55,8 +55,17 @@ export function drawChart(root,module,model,onPick,onImprove,selected){
     el('p',isArtist?'distinct credits across '+model.credited+' credited albums':items[0].detail,summary);
     if(type==='diversity'){
       const dots=el('div',null,panel,'diversity-dots');
-      dots.style.setProperty('--dot-columns',String(Math.max(4,Math.min(12,Math.ceil(Math.sqrt(items.reduce((sum,i)=>sum+i.rows.length,0)))))));for(const i of items)for(const r of i.rows){
-        const b=button(dots,'',()=>onPick([r],r.album.title));b.style.background=color(i.label);b.title=b.ariaLabel=i.label+' · '+r.album.title;
+      const total=items.reduce((sum,item)=>sum+item.rows.length,0);
+      dots.style.setProperty('--dot-columns',String(Math.max(2,Math.min(12,Math.ceil(Math.sqrt(total*1.5))))));
+      const caption=el('p','',summary,'dot-caption');
+      for(const item of items){
+        for(const row of item.rows){
+          const b=button(dots,'',()=>onPick([row],row.album.title));
+          b.style.setProperty('--label-color',color(item.label));
+          b.title=b.ariaLabel=item.label+' · '+row.album.title;
+          b.onfocus=b.onpointerenter=()=>{caption.textContent=b.title;};
+          b.onblur=b.onpointerleave=()=>{caption.textContent='';};
+        }
       }
     }else itemButton(root,isArtist?{label:'Credited albums',value:model.credited,rows:items.flatMap(i=>i.rows)}:items[0],'Inspect albums');
     return;

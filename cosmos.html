@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mood Garden</title>
+<title>Original cosmos · Mood Garden</title>
+<link rel="stylesheet" href="./shell.css">
 
 <style>
 :root {
@@ -28,20 +29,16 @@ html,body {
   width:100vw; height:100vh;
 }
 
-/* HUD */
+header.mast {position:relative;z-index:8}
 #hud {
-  position:fixed; top:16px; left:16px; z-index:5;
-  user-select:none;
-  pointer-events:auto;
+  position:fixed;
+  top:var(--mast-height);
+  left:0;
+  padding:18px var(--gutter);
+  z-index:7;
 }
-#hud .title {
-  font-size:13px; letter-spacing:.08em; text-transform:uppercase;
-}
-#hud .sub {
-  margin-top:6px; font-size:12px; color:var(--muted);
-  max-width:320px; line-height:1.3;
-}
-
+#hud .sub {font:14px/1.45 var(--ui);color:var(--muted);max-width:27ch}
+#hud .title {font:500 28px/1.2 var(--display);letter-spacing:-.03em}
 /* Spotify progress bar */
 #spotifyProgress {
   width:160px;
@@ -61,46 +58,25 @@ html,body {
   transition:width .25s ease;
 }
 
-/* CTA */
-#ctaWrap {
-  position:fixed; inset:0;
-  display:grid; place-items:center;
-  z-index:6;
-}
-#cta {
-  pointer-events:auto;
-  background:rgba(255,255,255,.06);
-  border:1px solid rgba(255,255,255,.18);
-  color:var(--fg);
-  padding:14px 18px;
-  border-radius:999px;
-  font-size:14px;
-  letter-spacing:.02em;
-  cursor:pointer;
-  backdrop-filter:blur(10px);
-  transition:.15s;
-}
-#cta:hover {
-  background:rgba(255,255,255,.1);
-}
-#ctaWrap.hidden, #ctaWrap[hidden] {display:none;}
-#albumSidebar.show {padding-top:165px;box-sizing:border-box;}
-#hud {z-index:7;}
-
+#ctaWrap {position:fixed;inset:var(--mast-height) 0 0;display:grid;place-items:center}
+#ctaWrap.hidden, #ctaWrap[hidden] {display:none}
+#cta {background:var(--accent);color:#21192b;border:0;border-radius:24px;padding:14px 22px;font:600 15px var(--ui);cursor:pointer}
+#cta:hover {background:#e1d3fa}
+#albumSidebar.show {padding-top:164px;box-sizing:border-box}
 /* Album sidebar */
 #albumSidebar {
   position:fixed;
-  top:0;
+  top:var(--mast-height);
   left:0;
-  height:100vh;
-  width:260px;
-  background:rgba(10,10,14,.6);
+  height:calc(100dvh - var(--mast-height));
+  width:min(100vw,310px);
+  background:var(--side);
   border-right:1px solid var(--panelBorder);
   backdrop-filter:blur(10px);
   overflow-y:auto;
-  padding:18px 14px;
+  padding:18px var(--gutter);
   z-index:4;
-  transform:translateX(-270px);
+  transform:translateX(-100%);
   transition:transform .4s ease;
 }
 #albumSidebar.show {
@@ -129,7 +105,7 @@ html,body {
   background:rgba(255,255,255,.1);
   border:1px solid rgba(255,255,255,.2);
   color:var(--fg);
-  padding:6px 12px;
+  padding:9px 14px;
   border-radius:12px;
   cursor:pointer;
 }
@@ -143,6 +119,10 @@ html,body {
 
 <body>
 <canvas id="cosmos"></canvas>
+<header class="mast">
+  <a class="brand" href="./index.html"><span class="bloom" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Mood Garden <small data-release>ALPHA</small></a>
+  <nav aria-label="Workspace"><a href="./index.html">Rankings</a><a href="./universe.html" aria-current="location">Universe</a><a href="./reflection.html">Reflection</a><a href="./statistics.html">Statistics</a></nav>
+</header>
 
 <!-- Sidebar for albums -->
 <div id="albumSidebar">
@@ -152,10 +132,10 @@ html,body {
 
 <!-- HUD -->
 <div id="hud">
-  <a href="/" class="btn" style="display:inline-block;margin-bottom:14px;color:inherit;text-decoration:none">Album rankings</a><div class="title">Mood Garden <small style="font:500 9px/1.2 system-ui;letter-spacing:.12em;color:#aaa3b1" data-release>ALPHA</small></div>
-  <div class="sub" id="hudSub">You are observing the cosmos.</div>
+  <div class="title">Original cosmos</div>
+  <div class="sub" id="hudSub">Explore your Spotify albums.</div>
   <div id="spotifyProgress"><div id="spotifyProgressInner"></div></div>
-  <button id="toggleAlbums" class="btn" style="margin-top:10px;">Show Albums</button>
+  <button id="toggleAlbums" aria-expanded="false" aria-controls="albumSidebar" class="btn" style="margin-top:10px;">Show albums</button>
 </div>
 
 <div id="ctaWrap">
@@ -210,18 +190,23 @@ const toggleBtn=document.getElementById("toggleAlbums");
 const albumsList=document.getElementById("albumsList");
 
 toggleBtn.addEventListener("click",()=>{
-  sidebar.classList.toggle("show");
+  setAlbumsVisible(!sidebar.classList.contains("show"));
 });
 
+function setAlbumsVisible(visible){
+  sidebar.classList.toggle("show",visible);
+  toggleBtn.setAttribute("aria-expanded",String(visible));
+  toggleBtn.textContent=visible?"Hide albums":"Show albums";
+}
 function updateSidebar(){
   const me=loadMe();
   if(me?.albums?.length){
     albumsList.replaceChildren(...me.albums.map(a=>{const li=document.createElement("li");li.textContent=a;return li;}));
     document.getElementById("ctaWrap").classList.add("hidden");
-    sidebar.classList.add("show");
+    setAlbumsVisible(true);
   }else{
     albumsList.innerHTML="<li>No albums imported yet.</li>";
-    sidebar.classList.remove("show");
+    setAlbumsVisible(false);
   }
 }
 

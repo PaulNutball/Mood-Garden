@@ -1,7 +1,7 @@
 /* Change RELEASE whenever a shell asset changes. A new shell takes over together
    when the previous version's windows have closed. Album artwork outlives it. */
 importScripts('./version.js');
-const RELEASE = self.MOOD_GARDEN_VERSION;
+const RELEASE = self.MOOD_GARDEN_VERSION + '-design-preview';
 const scope = self.registration.scope;
 const cachePrefix = 'mood-garden:' + new URL(scope).pathname + ':';
 const shellPrefix = cachePrefix + 'shell:';
@@ -10,7 +10,7 @@ const artworkName = cachePrefix + 'artwork';
 const shellFiles = [
   'statistics-charts.js','dashboard-layout.js','statistics-enrichment.js','statistics-dashboard.js','statistics-datasets.js','assets/vendor/d3-hierarchy.min.js','statistics.html','statistics.js','statistics-model.js','statistics-components.js','statistics.css',
   'collections.js','export-panel.js','playlist.js','shell.css','reflection-scene.js','reflection.html','reflection.css','reflection.js','live-reflection.js','reflection-engine.js','bracket.js','placement.js','results.js','preference-graph.js','index.html', 'rankings.css', 'workspace.js', 'store.js', 'demo.js', 'metadata.js',
-  'version.js', 'collection-search.js', 'portability.js', 'backup.js', 'library-browser.js', 'universe.html', 'universe.css', 'universe.js', 'universe-layout.js', 'universe-sources.js',
+  'assets/newsreader.woff2', 'version.js', 'collection-search.js', 'portability.js', 'backup.js', 'library-browser.js', 'universe.html', 'universe.css', 'universe.js', 'universe-layout.js', 'universe-sources.js',
   'cosmos.html', 'manifest.webmanifest', 'register.js', 'assets/icon-192.png', 'assets/icon-512.png',
   ...['copper-hour', 'blue-static', 'velvet-receiver', 'moss-index', 'glass-tide',
       'soft-geometry', 'night-transit', 'still-weather'].map(name => 'assets/' + name + '.jpg')

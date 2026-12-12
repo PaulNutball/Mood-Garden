@@ -58,10 +58,16 @@ function statsSummary(){
     metric(root,'Recorded comparisons',complete?count:'—',complete?'selected range':'Load history in Reflection');
   }
   const screens=['Coverage','Artists','Genres','Musical eras','Coverage','Coverage','Reflection'];
-  [...root.children].forEach((n,i)=>{const link=button(n,'',()=>navigate(screens[i]));link.className='metric-link';link.ariaLabel='Explore '+screens[i];});
+  [...root.children].forEach((n,i)=>{const link=button(n,'',()=>navigate(screens[i]));link.className='metric-link';link.ariaLabel=n.textContent+' · Explore '+screens[i];});
   const coverageFields=['artist','year','genres','month','country','tracks','duration'];
   const known=coverageFields.reduce((sum,k)=>sum+filtered.known[k],0);
-  const summary=el('div',null,view,'coverage-summary');el('span','Metadata coverage · '+percent(fraction(known,coverageFields.length*n)),summary);
+  const summary=el('div',null,view,'coverage-summary');
+  const share=fraction(known,coverageFields.length*n);
+  const meter=el('meter',null,summary);
+  meter.value=share??0;
+  meter.hidden=!n;
+  meter.setAttribute('aria-label','Metadata coverage');
+  el('span','Metadata coverage · '+percent(share),summary);
   button(summary,'Improve metadata',()=>navigate('Coverage'));
 }
 function categories(root,key,groups,options={}){
@@ -370,7 +376,7 @@ function render(){
   historyToken++;clearResults();view.replaceChildren();message('');
   for(const b of $('sections').children){if(b.textContent===section)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
   const name=source===null?'Album Library':state.collections.find(c=>c.id===source)?.name;
-  el('small',section==='Overview'?'Statistics · Overview':name,view);el('h2',section==='Overview'?name:section,view);
+  el('small',section==='Overview'?'Collection overview':name,view);el('h2',section==='Overview'?name:section,view);
   const screens={'Artists':artists,'Musical eras':eras,'Genres':genres,'Preferences':preferences,'Release calendar':calendar,'Collections':comparisons,'Reflection':reflection,'Coverage':coverage};
   if(section==='Overview')statsSummary();
   if(section==='Coverage')coverage();

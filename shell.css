@@ -1,7 +1,220 @@
-header.mast{box-sizing:border-box;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;flex:none;height:45px;padding:0 clamp(17px,3.8vw,72px);gap:clamp(24px,5vw,84px);background:#111115;color:#f1edf4;border-bottom:1px solid #37333d;font:16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.mast a{text-decoration:none;color:inherit}.mast .brand{display:flex;align-items:center;gap:10px;font:25px Georgia,serif;letter-spacing:-1.3px;white-space:nowrap}.mast .brand span{font:40px Georgia,serif;color:#d0bde9}
-.mast nav{display:flex;flex-wrap:nowrap;align-items:stretch;gap:23px;height:100%;margin:0}.mast nav a{display:grid;align-content:center;padding:0;border-radius:0;border-bottom:2px solid transparent;color:#bbb5c4;font-size:14px}.mast nav a[aria-current]{color:#f2e5ff;border-color:#b9a3d3}
-.mast #connect{margin-left:auto}.mast :focus-visible{outline:2px solid #e4cef9;outline-offset:-2px}
-@media(max-width:700px){header.mast{padding:0 10px;gap:12px}.mast .brand{font-size:20px;gap:4px}.mast .brand span{font-size:27px}.mast nav{gap:10px}.mast nav a{font-size:13px}.mast #connect span:last-child{display:none}}
-@media(max-width:420px){.mast .brand{font-size:16px}.mast .brand span{font-size:20px}.mast nav{gap:7px}header.mast{padding:0 5px;gap:6px}.mast #connect{padding:2px}}
-@media(max-width:520px){.mast nav{min-width:0;overflow-x:auto;scrollbar-width:none}.mast nav a{flex:none}.mast .brand small{font-size:8px!important}}
+/* Shared type, colour and interaction rules. Loaded last in every workspace. */
+@font-face {
+  font-family: Newsreader;
+  font-style: normal;
+  font-weight: 400 600;
+  src: url("./assets/newsreader.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --paper: #f5f0ea;
+  --ink: #121215;
+  --side: #19191d;
+  --surface: #201f24;
+  --nested: #2b2931;
+  --line: #35343b;
+  --muted: #b4b1bd;
+  --accent: #cfbaf4;
+  --tint: #342d41;
+  --mint: #9dcbb2;
+  --display: Newsreader, Georgia, serif;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --gutter: clamp(20px, 2.4vw, 44px);
+  --mast-height: 64px;
+  --rail-width: clamp(206px, 17vw, 264px);
+  --control-height: 36px;
+  --artwork-radius: 2px;
+  --control-radius: 10px;
+  --heading: clamp(35px, 3.4vw, 58px);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--ui);
+  accent-color: var(--accent);
+}
+body {background:var(--ink);color:var(--paper);font-family:var(--ui)}
+/* Sleeve artwork and its clipping frames share one radius. */
+:is(.library-record,.result,.jacket,.intro-record,.scene-record,.trail,.fixture,.results-table,.albumrow,.covers) img,
+.library-record .thumb,.albumrow .placeholder,.covers .placeholder {
+  border-radius:var(--artwork-radius);
+  aspect-ratio:1;
+  flex-shrink:0;
+}
+header.mast {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex:none;
+  flex-wrap:nowrap;
+  box-sizing:border-box;
+  height:var(--mast-height);
+  padding:0 var(--gutter);
+  gap:clamp(30px,5vw,96px);
+  background:var(--ink);
+  border-bottom:1px solid var(--line);
+  font:15px var(--ui);
+}
+.mast a {text-decoration:none;color:inherit}
+.mast .brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  white-space:nowrap;
+  font:500 28px/1 var(--display);
+  letter-spacing:-.05em;
+  padding-top:5px;
+}
+.mast small[data-release] {
+  font:500 10px/1 var(--mono);
+  letter-spacing:.065em;
+  color:var(--muted);
+  margin-top:-5px;
+}
+.bloom {
+  position:relative;
+  display:block;
+  width:30px;
+  height:30px;
+  margin-top:-5px;
+  color:var(--accent);
+}
+.bloom i {
+  position:absolute;
+  inset:0 42%;
+  border-radius:50%;
+  background:currentColor;
+}
+.bloom i:nth-child(2) {transform:rotate(45deg)}
+.bloom i:nth-child(3) {transform:rotate(90deg)}
+.bloom i:nth-child(4) {transform:rotate(135deg)}
+.bloom::after {content:"";position:absolute;inset:42%;border-radius:50%;background:var(--ink)}
+.mast nav {
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  gap:clamp(18px,2.6vw,48px);
+  margin:0;
+  height:100%;
+}
+.mast nav a {
+  display:grid;
+  align-content:center;
+  position:relative;
+  color:var(--muted);
+  font:500 15px/1 var(--ui);
+  letter-spacing:-.015em;
+  border:0;
+  padding:0;
+}
+.mast nav a:hover {color:var(--paper)}
+.mast nav a[aria-current] {color:var(--accent)}
+.mast nav a[aria-current]::after {
+  position:absolute;
+  content:"";
+  inset:auto 0 -1px;
+  height:3px;
+  background:currentColor;
+  border-radius:3px 3px 0 0;
+}
+.mast #connect {margin-left:auto;border-radius:20px;color:var(--muted);font-weight:500}
+.mast #connect:hover {color:var(--paper);background:var(--surface)}
+:where(button,select,input,textarea,summary) {font-family:var(--ui)}
+:where(button,summary,select):not(:disabled) {cursor:pointer}
+:where(button,select,input,textarea,a,summary,[tabindex]):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.mast :focus-visible {outline-offset:-3px}
+:where(button,input,select,summary,a) {touch-action:manipulation}
+:is(.rank-search,.editor-bar) #find-panel {
+  height:var(--control-height);
+  gap:10px;
+  border:1px solid #403e46;
+  border-radius:var(--control-radius);
+  padding:0 12px;
+  background:var(--surface);
+  color:var(--paper);
+}
+#find-panel:focus-within {outline:2px solid var(--accent);outline-offset:1px}
+#find-panel #find-term {font:14px var(--ui);outline:0}
+#find-panel input::placeholder {color:var(--muted)}
+.magnifier {
+  display:block;
+  position:relative;
+  width:12px;
+  height:12px;
+  border:1.5px solid var(--muted);
+  border-radius:50%;
+  flex:none;
+  margin:-2px 1px 0 0;
+}
+.magnifier::after {
+  content:"";
+  position:absolute;
+  background:var(--muted);
+  width:6px;
+  height:1.5px;
+  left:8px;
+  top:10px;
+  transform:rotate(45deg);
+}
+:is(.rank-search,.editor-bar) :is(#undo,#redo) {
+  font-size:0;
+  display:inline-grid;
+  place-items:center;
+  width:var(--control-height);
+  height:var(--control-height);
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--paper);
+}
+:is(.rank-search,.editor-bar) :is(#undo,#redo)::before {
+  content:"";
+  width:19px;
+  height:19px;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#redo::before {transform:scaleX(-1)}
+:is(.rank-search,.editor-bar) :is(#undo,#redo):hover:enabled {background:var(--nested)}
+:is(.rankhead,.editor-bar,#session-sidebar) :is(#add,#add-record,#start,#resume),
+.tool #search button.soft,.rail form button.primary {
+  background:var(--accent);
+  color:#21192b;
+  border:1px solid transparent;
+  border-radius:999px;
+  padding:0 17px;
+  font:600 14px var(--ui);
+  min-height:39px;
+  white-space:nowrap;
+}
+:is(.rankhead,.editor-bar,#session-sidebar) :is(#add,#add-record,#start,#resume):hover,
+.tool #search button.soft:hover,.rail form button.primary:hover {background:#e1d3fa}
+:where(.workspace,.rail,#session-sidebar,.editor-bar,#sources) :is(select, input:not([type=checkbox],[type=radio],[type=range])) {
+  border-radius:var(--control-radius);
+}
+@media (max-width:980px) {
+  .mast #connect {font-size:0;gap:0;padding:8px}
+  .mast #connect span:last-child {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .mast #connect::after {content:none}
+}
+@media (max-width:800px) {
+  :root {--mast-height:92px;--gutter:16px;--heading:34px}
+  header.mast {display:grid;grid-template-columns:1fr auto;grid-template-rows:50px 42px;gap:0}
+  .mast .brand {font-size:24px;gap:8px;justify-self:start}
+  .mast .bloom {width:25px;height:25px}
+  .mast #connect {grid-area:1/2;justify-self:end}
+  .mast nav {grid-area:2/1/3/3;justify-content:space-between;gap:6px}
+  .mast nav a {font-size:clamp(12px,3.6vw,15px)}
+  .mast small[data-release] {font-size:9px}
+  #find-panel #find-term {font-size:16px}
+}
+@media (max-width:360px) {
+  :root {--gutter:12px}
+  .mast .brand {font-size:22px}
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

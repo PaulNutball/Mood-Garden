@@ -50,12 +50,44 @@ function collectionPrior(d,cid){
   if(history.length&&history.every(h=>h.ids.every((id,i)=>id===d.orders[cid][i]))&&!history[0].ids.length)return 'import';
   return 'established';
 }
+function showSelection(ids){
+  const preview=el('session-intro');
+  const sleeves=preview.querySelector('.sleeves');
+  const covers=ids.slice(0,3);
+  sleeves.replaceChildren();
+  for(const id of covers){
+    const record=album(id);
+    const tile=document.createElement('span');
+    tile.className='intro-record';
+    tile.textContent=record.title;
+    if(record.image){
+      const image=new Image();
+      image.alt='';
+      image.onerror=()=>image.remove();
+      image.src=record.image;
+      tile.append(image);
+    }
+    sleeves.append(tile);
+  }
+  sleeves.hidden=!covers.length;
+  el('intro-count').textContent=ids.length+' '+(ids.length===1?'album':'albums')+' selected';
+  el('intro-title').textContent=el('collection').textContent;
+  el('intro-guide').textContent=ids.length<2
+    ? 'Select at least two albums to compare.'
+    : 'Choose between two albums at a time. Your ranking updates as you go.';
+}
 function setup(){
   const ids=state.orders[cid];
   el('app').innerHTML='<div class="controls"><label>Initial pairings <select id="method">'+options(methods,setupMethod)+'</select></label><label>Presentation <select id="setup-mode">'+options(modes,viewPreference())+'</select></label></div><details><summary>Choose albums · '+ids.length+'</summary><label>From rank <input type="number" id="from" min="1" value="1"></label><label>Through <input type="number" id="to" value="'+ids.length+'"></label><input id="filter" placeholder="Title, artist, year or genre"><button id="choose">Select matches</button><div class="scope"></div></details><button id="start">Begin reflection</button>';
+  showSelection(ids);
+  el('filter').setAttribute('aria-label','Filter albums by title, artist, year or genre');
   const scope=el('app').querySelector('.scope');
   scope.closest('details').ontoggle=()=>{if(!scope.childElementCount&&scope.closest('details').open)scope.innerHTML=ids.map((id,i)=>'<label><input type="checkbox" checked value="'+esc(id)+'"> '+(i+1)+' · '+name(id)+'</label>').join('');};
-  const count=()=>{scope.closest('details').querySelector('summary').textContent='Choose albums · '+scope.querySelectorAll('input:checked').length+' selected';};
+  const count=()=>{
+    const picked=[...scope.querySelectorAll('input:checked')].map(box=>box.value);
+    scope.closest('details').querySelector('summary').textContent='Choose albums · '+picked.length+' selected';
+    showSelection(picked);
+  };
   scope.onchange=count;
   el('method').onchange=()=>localStorage.setItem('reflection.method',setupMethod=el('method').value);
   el('setup-mode').onchange=()=>localStorage.setItem('reflection.mode',el('setup-mode').value);
@@ -92,12 +124,18 @@ function undoComparison(){change((d,s)=>{const prior=s.events.pop();delete s.rec
 function explore(s){
   const recorded=awaitingNext?s.events.at(-1):null;
   const pair=recorded?.pair||s.pair;
-  const controls='<div class="controls session-bar"><label>View <select id="mode">'+options(modes,s.mode)+'</select></label><button id="undo" '+(!s.events.length?'disabled':'')+'>Undo</button><button id="finish">Review changes</button><label><input type="checkbox" id="auto"> Auto-advance</label><button id="next" hidden>Next comparison</button></div>';
+  const controls='<div class="controls session-bar"><button id="session-options" aria-expanded="false">Options</button><label>View <select id="mode">'+options(modes,s.mode)+'</select></label><button id="undo" '+(!s.events.length?'disabled':'')+'>Undo</button><button id="finish">Review changes</button><label><input type="checkbox" id="auto"> Auto-advance</label><button id="next" hidden>Next comparison</button></div>';
   const card=(id,side)=>'<button class="cover" data-choice="'+side+'">'+cover(id)+'<strong>'+name(id)+'</strong><small>'+esc([album(id).artist,album(id).year].filter(Boolean).join(' · '))+'</small></button>';
   const model=modelFor(s), cycles=model.graph?.groups.filter(g=>g.length>1).length||0;
-  el('app').innerHTML=controls+'<div class="comparison"><h2>Which do you prefer?</h2><div class="pair">'+card(pair[0],'left')+card(pair[1],'right')+'</div><div class="options"><button data-choice="same">Same-Same but Different</button><button data-choice="skip">Skip pairing</button></div><p>'+s.events.length+' pairings recorded · '+new Set(s.events.flatMap(e=>e.pair)).size+' of '+s.ids.length+' albums explored'+' · '+s.events.filter(e=>['left','right'].includes(e.choice)).length+' decisive · '+cycles+' contradictory groups'+'</p></div>';
+  const explored=new Set(s.events.flatMap(event=>event.pair)).size;
+  el('app').innerHTML=controls+'<div class="comparison"><h2>Which do you prefer?</h2><div class="pair">'+card(pair[0],'left')+card(pair[1],'right')+'</div><div class="options"><button data-choice="same">Same-Same but Different</button><button data-choice="skip">Skip pairing</button></div><p>'+s.events.length+' pairings recorded · ' +explored+' of '+s.ids.length+' albums explored'+' · '+s.events.filter(e=>['left','right'].includes(e.choice)).length+' decisive · '+cycles+' contradictory groups'+'</p></div>';
   const foreground=el('app').querySelector('.comparison');
   const progress=foreground.lastElementChild;progress.className='session-progress';
+  const meter=document.createElement('progress');
+  meter.max=s.ids.length;
+  meter.value=explored;
+  meter.setAttribute('aria-label','Albums explored');
+  progress.prepend(meter);
   el('app').insertBefore(progress,el('app').firstChild);
   if(s.mode==='Minimal')el('presentation').append(foreground);
   for(const [i,id] of pair.entries()){
@@ -113,6 +151,8 @@ function explore(s){
 
   el('undo').onclick=undoComparison;
   el('finish').onclick=()=>{review=true;render();};
+  const toggle=el('session-options');
+  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
   el('auto').checked=auto;el('auto').onchange=e=>{auto=e.target.checked;localStorage.setItem('reflection.auto',auto?'on':'off');};
   const upcoming=model.games.find(g=>g.slot!==s.slot&&!g.event&&!g.deferred&&g.pair.every(Boolean));
   if(upcoming&&!s.settled)for(const id of upcoming.pair){
@@ -219,12 +259,14 @@ function render(){
   const sidebar=el('session-sidebar'),scroll=sidebar.scrollTop;
   const focusId=document.activeElement.id,focusChoice=document.activeElement.dataset.choice;
   if(!keepScene){el('presentation').replaceChildren();hideScene();}
-  el('presentation').hidden=false;
   const c=state.collections.find(c=>c.id===cid);if(!c){cid=state.active;return render();}
   el('collection').textContent=c.name;
   document.querySelector('a[href*="statistics.html"]').href='statistics.html?collection='+encodeURIComponent(cid);
   document.querySelector('a[href*="universe.html"]').href='universe.html?collection='+encodeURIComponent(cid);
-  const s=past||session();if(!s)setup();else if(s.completed)completed(s);else if(review){
+  const s=past||session();
+  el('session-intro').hidden=Boolean(s);
+  el('presentation').hidden=!s;
+  if(!s)setup();else if(s.completed)completed(s);else if(review){
     summary(s);const work=document.createElement('div');work.className='review-work';work.append(...el('app').childNodes);el('presentation').append(work);
   }else explore(s);
   if(s){

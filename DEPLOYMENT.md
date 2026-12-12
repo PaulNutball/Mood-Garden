@@ -70,3 +70,9 @@ Upload a playlist CSV to Soundiiz or TuneMyMusic, review the track matches, sele
 Statistics reads the local archive and confirmed track cache. **Coverage → Improve metadata** uses the existing Vercel track-metadata function and needs a network connection for uncached fields. The check can be scoped to a collection, rank range, Album Library or selected albums. An unavailable field is eligible again after 30 days or by explicit retry. The calendar uses the stored release date at its known precision. Album genre statistics use genre classifications from the release or its group. Other catalog tags stay separate.
 
 Each dashboard preset remembers its own chart settings in this browser. Complete backups include those preferences. D3 Hierarchy 3.1.2 is bundled locally for circle packing and proportional treemaps. Its ISC notice is in assets/vendor. No runtime CDN or dependency installation is required.
+
+## Alpha 0.1.17 release notes
+
+The production shell uses the version from `version.js` and caches the local Newsreader font. Include the font and its license when packaging. Close older Mood Garden tabs and reopen the production URL to activate a waiting service worker. Keep site data intact. The artwork cache, IndexedDB archive, local preferences and backup formats are unchanged.
+
+Verification used isolated Chrome profiles, emulated phone layouts and simulated playlist responses. Live Spotify authentication and physical mobile touch interactions still need separate checks.

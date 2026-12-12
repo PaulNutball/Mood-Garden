@@ -22,13 +22,13 @@ if git('status','--porcelain').strip() or git('rev-parse','HEAD')!=git('rev-pars
 dest=(args.dest or root.parent/'Version Archive').resolve()/('Mood-Garden-'+tag)
 if dest.is_relative_to(root):raise SystemExit('Choose a destination outside the repository.')
 files=[Path(f.decode()) for f in git('ls-files','-z').split(b'\0') if f]
-allowed={'.html','.css','.js','.mjs','.md','.py','.sh','.png','.jpg','.webmanifest'}
+allowed={'.html','.css','.js','.mjs','.md','.py','.sh','.png','.jpg','.webmanifest','.woff2'}
 for p in files:
     if (p.suffix not in allowed and p.name not in {'vercel.json','package.json','package-lock.json'}) or any(x.startswith('.') or x in {'node_modules','dist','build'} for x in p.parts) or p.is_symlink():
         raise SystemExit('Review archive policy for '+str(p))
 sensitive=re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|(?:AKIA|ASIA)[A-Z0-9]{16}')
 for p in files:
-    if p.suffix not in {'.png','.jpg'} and sensitive.search(git('show','HEAD:'+p.as_posix())):
+    if p.suffix not in {'.png','.jpg','.woff2'} and sensitive.search(git('show','HEAD:'+p.as_posix())):
         raise SystemExit('Review possible credential in '+str(p))
 try:
     dest.mkdir(parents=True,exist_ok=False)

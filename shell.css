@@ -25,6 +25,7 @@
   --mast-height: 64px;
   --rail-width: clamp(206px, 17vw, 264px);
   --control-height: 36px;
+  --artwork-radius: 2px;
   --control-radius: 10px;
   --heading: clamp(35px, 3.4vw, 58px);
   background: var(--ink);
@@ -33,6 +34,13 @@
   accent-color: var(--accent);
 }
 body {background:var(--ink);color:var(--paper);font-family:var(--ui)}
+/* Sleeve artwork and its clipping frames share one radius. */
+:is(.library-record,.result,.jacket,.intro-record,.scene-record,.trail,.fixture,.results-table,.albumrow,.covers) img,
+.library-record .thumb,.albumrow .placeholder,.covers .placeholder {
+  border-radius:var(--artwork-radius);
+  aspect-ratio:1;
+  flex-shrink:0;
+}
 header.mast {
   display:flex;
   align-items:center;
